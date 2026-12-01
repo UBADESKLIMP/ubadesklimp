@@ -43,11 +43,7 @@ const PontoQrLocais = ({
   // O token só existe no momento em que é gerado. Imprimir na hora é o
   // caminho normal; quem perder o cartaz rotaciona e imprime de novo.
   const gerarEImprimir = async (local: LocalQr, token: string) => {
-    await baixarCartazQr({
-      local: local.nome,
-      token,
-      marcacoes: local.marcacoes.map((m) => TIPO_LABEL[m]),
-    });
+    await baixarCartazQr({ local: local.nome, token });
   };
 
   const criar = async () => {
@@ -59,11 +55,7 @@ const PontoQrLocais = ({
       setErro(r.mensagem ?? 'Não foi possível criar.');
       return;
     }
-    await baixarCartazQr({
-      local: nome.trim() || 'Ponto de QR',
-      token: r.token,
-      marcacoes: ['Saída para a pausa', 'Retorno da pausa'],
-    });
+    await baixarCartazQr({ local: nome.trim() || 'Ponto de QR', token: r.token });
     setNome('Cozinha');
   };
 
