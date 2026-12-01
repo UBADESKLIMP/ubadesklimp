@@ -422,7 +422,7 @@ const StaffManager = () => {
                 {editingUserId === member.user_id && (
                   <div
                     className="border-t pt-3 space-y-3"
-                    onInputCapture={() => setEditSujo(true)}
+                    // Só onChange: onInput dispara com a hora pela metade, e redesenhar aí apaga o que foi digitado.
                     onChangeCapture={() => setEditSujo(true)}
                   >
                     <div className="space-y-2">
