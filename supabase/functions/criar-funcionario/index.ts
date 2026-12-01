@@ -2,7 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const STAFF_EMAIL_DOMAIN = "equipe.ubadesklimp.internal";
-const VALID_PERMISSIONS = ["faltantes", "produtos", "fornecedores", "financeiro"];
+const VALID_PERMISSIONS = ["faltantes", "produtos", "fornecedores", "financeiro", "entregas"];
 // O dashboard do Supabase trava "Minimum password length" em >= 6, sem
 // exceção — não dá pra usar o PIN de 4 dígitos puro como senha do Auth.
 // Completa com um sufixo fixo só pra passar no piso da plataforma; a
