@@ -40,8 +40,17 @@ const PERMISSION_LABELS: Record<StaffPermission, string> = {
 
 const ALL_PERMISSIONS = Object.keys(PERMISSION_LABELS) as StaffPermission[];
 
+/** O login sai do nome: "Maria Eduarda" vira "maria.eduarda". */
+const loginDoNome = (nome: string) =>
+  nome
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '.')
+    .slice(0, 32)
+    .replace(/^\.+|\.+$/g, '');
+
 interface StaffFormState {
-  username: string;
   password: string;
   displayName: string;
   cargo: string;
@@ -50,7 +59,6 @@ interface StaffFormState {
 }
 
 const emptyForm = (): StaffFormState => ({
-  username: '',
   password: '',
   displayName: '',
   cargo: '',
@@ -114,14 +122,17 @@ const StaffManager = () => {
     return next;
   };
 
+  const novoLogin = loginDoNome(createForm.displayName);
+  const podeCriar = novoLogin.length >= 3 && /^\d{4}$/.test(createForm.password);
+
   const handleCreate = async () => {
-    if (!createForm.username || !/^\d{4}$/.test(createForm.password)) return;
+    if (!podeCriar) return;
     setIsSubmitting(true);
     try {
       await createStaffMember({
-        username: createForm.username,
+        username: novoLogin,
         password: createForm.password,
-        displayName: createForm.displayName || undefined,
+        displayName: createForm.displayName.trim(),
         cargo: normalizarFuncao(createForm.cargo, funcoes) || undefined,
         isAdmin: createForm.isAdmin,
         permissions: Array.from(createForm.permissions),
@@ -252,13 +263,19 @@ const StaffManager = () => {
             </DialogHeader>
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="staff-username">Nome de usuário</Label>
+                <Label htmlFor="staff-display-name">Nome</Label>
                 <Input
-                  id="staff-username"
-                  placeholder="leticia"
-                  value={createForm.username}
-                  onChange={(e) => setCreateForm((f) => ({ ...f, username: e.target.value }))}
+                  id="staff-display-name"
+                  placeholder="Maria Eduarda"
+                  autoCapitalize="words"
+                  value={createForm.displayName}
+                  onChange={(e) => setCreateForm((f) => ({ ...f, displayName: e.target.value }))}
                 />
+                <p className="text-xs text-muted-foreground">
+                  {novoLogin.length >= 3
+                    ? `Usuário para entrar: ${novoLogin}`
+                    : 'Use pelo menos 3 letras.'}
+                </p>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="staff-password">Senha (4 dígitos)</Label>
@@ -273,15 +290,6 @@ const StaffManager = () => {
                   onChange={(e) =>
                     setCreateForm((f) => ({ ...f, password: e.target.value.replace(/\D/g, '').slice(0, 4) }))
                   }
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="staff-display-name">Nome de exibição (opcional)</Label>
-                <Input
-                  id="staff-display-name"
-                  placeholder="Letícia"
-                  value={createForm.displayName}
-                  onChange={(e) => setCreateForm((f) => ({ ...f, displayName: e.target.value }))}
                 />
               </div>
               <div className="space-y-2">
@@ -339,7 +347,7 @@ const StaffManager = () => {
             <DialogFooter>
               <Button
                 onClick={handleCreate}
-                disabled={isSubmitting || !createForm.username || !/^\d{4}$/.test(createForm.password)}
+                disabled={isSubmitting || !podeCriar}
               >
                 {isSubmitting ? 'Criando...' : 'Criar funcionário'}
               </Button>

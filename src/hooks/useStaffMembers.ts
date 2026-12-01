@@ -20,8 +20,9 @@ export const useStaffMembers = () => {
   const [staffMembers, setStaffMembers] = useState<StaffMember[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // `loading` vale só para a primeira carga. Religar no recarregamento desmonta a
+  // lista no meio do Salvar e os campos de Equipe digitados se perdem sem ir pro banco.
   const fetchStaffMembers = useCallback(async () => {
-    setLoading(true);
     try {
       const [membersResult, permissionsResult] = await Promise.all([
         supabase
