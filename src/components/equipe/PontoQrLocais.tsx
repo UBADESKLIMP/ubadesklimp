@@ -161,8 +161,9 @@ const PontoQrLocais = ({
             <p className="text-sm text-white">Celulares liberados para o QR</p>
           </div>
           <p className="text-xs text-blue-300/50 mb-4">
-            Um celular por pessoa. É isso que impede um colega de bater pelo outro usando o próprio
-            aparelho. Liberar um novo bloqueia o anterior.
+            Vale para o QR dentro do Wi-Fi da loja: um celular por pessoa, e liberar um novo bloqueia
+            o anterior. Fora do Wi-Fi não precisa liberar: cada batida vai para o administrador
+            autorizar.
           </p>
 
           {loading ? (

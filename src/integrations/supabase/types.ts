@@ -2156,6 +2156,52 @@ export type Database = {
           },
         ]
       }
+      ponto_pedidos_batida: {
+        Row: {
+          aparelho_hash: string | null
+          decidido_em: string | null
+          decidido_por: string | null
+          empresa_id: string
+          funcionario_id: string
+          id: string
+          ip: unknown
+          local_id: string | null
+          marcacao_id: string | null
+          motivo_recusa: string | null
+          origem: string
+          pedido_em: string
+          pedido_por: string
+          status: string
+          tipo: Database["public"]["Enums"]["ponto_marcacao_tipo"]
+          user_agent: string | null
+        }
+        // Só as funções do banco gravam aqui.
+        Insert: never
+        Update: never
+        Relationships: [
+          {
+            foreignKeyName: "ponto_pedidos_batida_funcionario_id_fkey"
+            columns: ["funcionario_id"]
+            isOneToOne: false
+            referencedRelation: "staff_members"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "ponto_pedidos_batida_pedido_por_fkey"
+            columns: ["pedido_por"]
+            isOneToOne: false
+            referencedRelation: "staff_members"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "ponto_pedidos_batida_decidido_por_fkey"
+            columns: ["decidido_por"]
+            isOneToOne: false
+            referencedRelation: "staff_members"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       ponto_permissoes: {
         Row: {
           concedida_por: string | null
@@ -3711,7 +3757,24 @@ export type Database = {
         Args: { p_funcionario_id: string }
         Returns: Database["public"]["Enums"]["ponto_marcacao_tipo"]
       }
+      ponto_decidir_pedido: {
+        Args: { p_autorizar: boolean; p_motivo?: string; p_pedido_id: string }
+        Returns: Json
+      }
+      ponto_qr_abrir_loja: {
+        Args: {
+          p_device_id: string
+          p_funcionarios?: string[]
+          p_pin: string
+          p_qr_token: string
+        }
+        Returns: Json
+      }
       ponto_qr_contexto: { Args: { p_qr_token: string }; Returns: Json }
+      ponto_qr_pedir_batida: {
+        Args: { p_device_id: string; p_pin: string; p_qr_token: string }
+        Returns: Json
+      }
       ponto_quem_tem_o_pin: {
         Args: { p_empresa_id: string; p_pin: string }
         Returns: {

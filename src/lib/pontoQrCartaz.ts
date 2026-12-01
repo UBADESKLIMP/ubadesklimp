@@ -45,14 +45,17 @@ export const baixarCartazQr = async ({ local, token, origem, marcacoes }: Cartaz
   doc.text('Aponte a câmera do seu celular para o código', centro, 182, { align: 'center' });
 
   doc.setFontSize(11);
-  doc.text('Precisa estar no Wi-Fi da loja e com seu celular liberado.', centro, 192, {
+  doc.text('Sem o Wi-Fi da loja, a batida vai para o administrador autorizar.', centro, 192, {
     align: 'center',
   });
 
   if (marcacoes.length > 0) {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(12);
-    doc.text(`Aqui você bate: ${marcacoes.join(' · ')}`, centro, 204, { align: 'center' });
+    doc.text(`No Wi-Fi da loja, aqui você bate: ${marcacoes.join(' · ')}`, centro, 204, {
+      align: 'center',
+      maxWidth: 180,
+    });
   }
 
   doc.setFont('courier', 'normal');

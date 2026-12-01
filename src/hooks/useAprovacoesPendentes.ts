@@ -8,7 +8,10 @@ const SEGUNDOS_ENTRE_CONFERENCIAS = 60;
  * contador no menu ("Atrasos"), para o pedido que o funcionário faz no quiosque
  * não ficar esquecido. Só conta; a lista e a decisão ficam em Aprovações.
  */
-export const useAprovacoesPendentes = (empresaIds: string[]) => {
+export const useAprovacoesPendentes = (
+  empresaIds: string[],
+  tabela: 'equipe_justificativas_ponto' | 'ponto_pedidos_batida' = 'equipe_justificativas_ponto'
+) => {
   const [total, setTotal] = useState(0);
   const chave = empresaIds.join(',');
 
@@ -18,7 +21,7 @@ export const useAprovacoesPendentes = (empresaIds: string[]) => {
       return;
     }
     const { count, error } = await supabase
-      .from('equipe_justificativas_ponto')
+      .from(tabela)
       .select('id', { count: 'exact', head: true })
       .eq('status', 'pendente')
       .in('empresa_id', empresaIds);

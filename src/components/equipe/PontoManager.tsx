@@ -26,6 +26,7 @@ import { cn } from '@/lib/utils';
 import { useEquipeAccess } from '@/hooks/useEquipeAccess';
 import { useToast } from '@/hooks/use-toast';
 import PontoQrLocais from './PontoQrLocais';
+import PedidosDeBatida from './PedidosDeBatida';
 import LancarMarcacaoDialog from './LancarMarcacaoDialog';
 import EspelhoDePonto from './EspelhoDePonto';
 import CorrigirBatidaDialog from './CorrigirBatidaDialog';
@@ -95,6 +96,7 @@ const PontoManager = () => {
     pessoas: pessoasDaEmpresa,
     souAdmin,
     loading: loadingDia,
+    recarregar: recarregarDia,
     lancarMarcacao,
     corrigirMarcacao,
   } = usePontoDoDia(empresaAtiva, dia);
@@ -160,7 +162,7 @@ const PontoManager = () => {
     pendencias.push({
       chave: 'rede',
       titulo: 'A rede da loja não está liberada',
-      como: 'Toda batida é recusada com "Conecte no Wi-Fi da loja" — inclusive pelo QR. Estando na loja agora, libere daqui.',
+      como: 'O balcão recusa toda batida com "Conecte no Wi-Fi da loja", e pelo QR tudo vira pedido para autorizar. Estando na loja agora, libere daqui.',
       acao: equipeAccess.isEquipeAdmin ? (
         <Button
           size="sm"
@@ -365,6 +367,10 @@ const PontoManager = () => {
             </Button>
           </CardContent>
         </Card>
+      )}
+
+      {equipeAccess.isEquipeAdmin && (
+        <PedidosDeBatida empresaId={empresaAtiva} onDecidido={recarregarDia} />
       )}
 
       <div className="grid gap-4 grid-cols-2 lg:grid-cols-4 mb-6">

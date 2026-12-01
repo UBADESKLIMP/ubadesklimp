@@ -45,6 +45,16 @@ interface RespostaDispositivo {
   status?: StatusDispositivo;
 }
 
+export interface RespostaAbertura {
+  ok: boolean;
+  motivo?: string;
+  mensagem?: string;
+  nome?: string;
+  pendentes?: { funcionario_id: string; nome: string }[];
+  criados?: number;
+  registrado_em?: string;
+}
+
 export const usePontoQr = (token: string | undefined) => {
   const [contexto, setContexto] = useState<ContextoQr | null>(null);
   const [carregando, setCarregando] = useState(true);
@@ -107,5 +117,39 @@ export const usePontoQr = (token: string | undefined) => {
     return data as unknown as ResultadoBatida;
   };
 
-  return { contexto, carregando, recarregar: carregar, verificarDispositivo, liberarDispositivo, baterPorPin };
+  /** Fora do Wi-Fi da loja: a batida vira pedido para o administrador autorizar. */
+  const pedirBatida = async (pin: string): Promise<ResultadoBatida> => {
+    if (!token) return { ok: false, mensagem: 'Este QR não é válido.' };
+    const { data, error } = await supabase.rpc('ponto_qr_pedir_batida', {
+      p_pin: pin,
+      p_qr_token: token,
+      p_device_id: idDoDispositivo(),
+    });
+    if (error) return { ok: false, mensagem: 'Não conseguimos enviar agora. Tente de novo.' };
+    return data as unknown as ResultadoBatida;
+  };
+
+  /** Sem `funcionarios` devolve quem falta; com a lista, envia os pedidos de entrada. */
+  const abrirLoja = async (pin: string, funcionarios?: string[]): Promise<RespostaAbertura> => {
+    if (!token) return { ok: false, mensagem: 'Este QR não é válido.' };
+    const { data, error } = await supabase.rpc('ponto_qr_abrir_loja', {
+      p_pin: pin,
+      p_qr_token: token,
+      p_device_id: idDoDispositivo(),
+      p_funcionarios: funcionarios,
+    });
+    if (error) return { ok: false, mensagem: 'Não conseguimos enviar agora. Tente de novo.' };
+    return data as unknown as RespostaAbertura;
+  };
+
+  return {
+    contexto,
+    carregando,
+    recarregar: carregar,
+    verificarDispositivo,
+    liberarDispositivo,
+    baterPorPin,
+    pedirBatida,
+    abrirLoja,
+  };
 };

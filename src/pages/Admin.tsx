@@ -56,6 +56,11 @@ const Admin = () => {
   const equipeAccess = useEquipeAccess();
   // Pedidos de ajuste de ponto esperando decisão (só para quem decide).
   const pedidosDePonto = useAprovacoesPendentes(equipeAccess.isGestorOuAdmin ? equipeAccess.empresaIds : []);
+  // Batidas pelo QR fora do Wi-Fi esperando o administrador.
+  const batidasForaDaRede = useAprovacoesPendentes(
+    equipeAccess.isEquipeAdmin ? equipeAccess.empresaIds : [],
+    'ponto_pedidos_batida'
+  );
 
   // A seção fica na URL (#entregas): F5 volta para a mesma tela, e não para o início.
   const [activeSection, setActiveSection] = useState<AdminSection>(() => {
@@ -431,7 +436,7 @@ const Admin = () => {
       items={visibleNavItems}
       activeSection={activeSection}
       onSelectSection={setActiveSection}
-      badges={{ equipe: pedidosDePonto }}
+      badges={{ equipe: pedidosDePonto, ponto: batidasForaDaRede }}
     >
       {renderSection()}
     </AdminShell>
