@@ -6,14 +6,15 @@ interface Cartaz {
   token: string;
   /** Base do site, pra montar o link que a câmera do celular vai abrir. */
   origem?: string;
+  tamanho?: 'miniatura' | 'grande';
 }
 
 /**
- * Cartão pequeno (7 × 9 cm) numa folha A4, pra recortar na linha. É o único
+ * Miniatura (7 × 9 cm) pra recortar, ou cartaz A4 inteiro. É o único
  * lugar onde o token aparece — depois de impresso, o banco só tem o hash.
  * Rotacionar o QR gera um token novo e mata o cartão antigo na hora.
  */
-export const baixarCartazQr = async ({ local, token, origem }: Cartaz) => {
+export const baixarCartazQr = async ({ local, token, origem, tamanho = 'miniatura' }: Cartaz) => {
   const base = origem ?? window.location.origin;
   const url = `${base}/ponto/q/${token}`;
 
@@ -26,6 +27,29 @@ export const baixarCartazQr = async ({ local, token, origem }: Cartaz) => {
 
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const centro = doc.internal.pageSize.getWidth() / 2;
+  const arquivo = `qr-ponto-${local.toLowerCase().replace(/[^a-z0-9]+/g, '-')}${tamanho === 'grande' ? '-grande' : ''}.pdf`;
+
+  if (tamanho === 'grande') {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(30);
+    doc.text('BATER PONTO', centro, 32, { align: 'center' });
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(18);
+    doc.text(local, centro, 44, { align: 'center' });
+    doc.addImage(imagem, 'PNG', centro - 55, 56, 110, 110);
+    doc.setFontSize(14);
+    doc.text('Aponte a câmera do seu celular para o código', centro, 182, { align: 'center' });
+    doc.setFontSize(11);
+    doc.text('Sem o Wi-Fi da loja, a batida vai para o administrador autorizar.', centro, 192, {
+      align: 'center',
+    });
+    doc.setFontSize(8);
+    doc.setTextColor(130);
+    doc.text(`impresso em ${new Date().toLocaleDateString('pt-BR')} — se trocarem o código, este cartaz para de funcionar`, centro, 282, { align: 'center' });
+    doc.save(arquivo);
+    return;
+  }
+
   const topo = 20;
 
   doc.setDrawColor(200);
@@ -49,5 +73,5 @@ export const baixarCartazQr = async ({ local, token, origem }: Cartaz) => {
     align: 'center',
   });
 
-  doc.save(`qr-ponto-${local.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.pdf`);
+  doc.save(arquivo);
 };

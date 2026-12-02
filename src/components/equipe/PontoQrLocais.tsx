@@ -37,13 +37,14 @@ const PontoQrLocais = ({
   decidirDispositivo,
 }: Props) => {
   const [nome, setNome] = useState('Cozinha');
+  const [tamanho, setTamanho] = useState<'miniatura' | 'grande'>('miniatura');
   const [trabalhando, setTrabalhando] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
 
   // O token só existe no momento em que é gerado. Imprimir na hora é o
   // caminho normal; quem perder o cartaz rotaciona e imprime de novo.
   const gerarEImprimir = async (local: LocalQr, token: string) => {
-    await baixarCartazQr({ local: local.nome, token });
+    await baixarCartazQr({ local: local.nome, token, tamanho });
   };
 
   const criar = async () => {
@@ -55,7 +56,7 @@ const PontoQrLocais = ({
       setErro(r.mensagem ?? 'Não foi possível criar.');
       return;
     }
-    await baixarCartazQr({ local: nome.trim() || 'Ponto de QR', token: r.token });
+    await baixarCartazQr({ local: nome.trim() || 'Ponto de QR', token: r.token, tamanho });
     setNome('Cozinha');
   };
 
@@ -86,6 +87,28 @@ const PontoQrLocais = ({
             Cada ponto gera um cartaz pra imprimir e colar. O código sai uma vez só — se perder o
             papel, rotacione e imprima de novo, e o antigo morre na hora.
           </p>
+
+          {podeGerenciar && (
+            <div className="flex items-center gap-2 mb-3" role="group" aria-label="Tamanho do cartaz">
+              <span className="text-xs text-blue-300/60">Tamanho:</span>
+              {(['miniatura', 'grande'] as const).map((t) => (
+                <Button
+                  key={t}
+                  size="sm"
+                  variant={tamanho === t ? 'default' : 'outline'}
+                  aria-pressed={tamanho === t}
+                  className={
+                    tamanho === t
+                      ? 'h-9 bg-blue-600 hover:bg-blue-500'
+                      : 'h-9 border-blue-500/30 text-blue-300 hover:bg-blue-500/10 hover:text-white'
+                  }
+                  onClick={() => setTamanho(t)}
+                >
+                  {t === 'miniatura' ? 'Miniatura (7 × 9 cm)' : 'Grande (folha A4)'}
+                </Button>
+              ))}
+            </div>
+          )}
 
           {podeGerenciar && (
             <div className="flex flex-wrap items-end gap-3 mb-4">
