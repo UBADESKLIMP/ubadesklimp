@@ -37,7 +37,7 @@ const HORA_DE_FECHAR = 18;
  */
 const RelogioQuiosque = ({ local, aoSegurar }: { local?: string | null; aoSegurar?: () => void }) => {
   const [agora, setAgora] = useState(new Date());
-  // Segurar a logo por 3 segundos abre a tela escondida do caixa.
+  // Segurar o relógio por 3 segundos abre a tela escondida do caixa.
   const segurando = useRef<ReturnType<typeof setTimeout> | null>(null);
   const soltar = () => {
     if (segurando.current) clearTimeout(segurando.current);
@@ -52,10 +52,12 @@ const RelogioQuiosque = ({ local, aoSegurar }: { local?: string | null; aoSegura
 
   return (
     <div className="text-center text-white lg:text-left">
-      <img
-        src="/logo-ubadesklimp.png"
-        alt="Ubadesklimp"
-        draggable={false}
+      {local && (
+        <p className="mb-3 text-sm font-bold uppercase tracking-[0.14em] text-white/70 lg:mb-6 lg:text-base">
+          Ponto · {local}
+        </p>
+      )}
+      <p
         onPointerDown={() => {
           if (!aoSegurar) return;
           soltar();
@@ -65,14 +67,8 @@ const RelogioQuiosque = ({ local, aoSegurar }: { local?: string | null; aoSegura
         onPointerLeave={soltar}
         onPointerCancel={soltar}
         onContextMenu={(e) => aoSegurar && e.preventDefault()}
-        className="mx-auto mb-5 w-[min(64vw,17rem)] select-none lg:mx-0 lg:mb-8 lg:w-[clamp(20rem,38vw,46rem)]"
-      />
-      {local && (
-        <p className="mb-3 text-sm font-bold uppercase tracking-[0.14em] text-white/70 lg:mb-6 lg:text-base">
-          Ponto · {local}
-        </p>
-      )}
-      <p className="font-mono text-[clamp(3.6rem,17vw,6.5rem)] font-medium leading-none tracking-tight tabular-nums text-white lg:text-[clamp(5.5rem,12.5vw,13rem)]">
+        className="select-none font-mono text-[clamp(3.6rem,17vw,6.5rem)] font-medium leading-none tracking-tight tabular-nums text-white lg:text-[clamp(5.5rem,12.5vw,13rem)]"
+      >
         {hora}
       </p>
       <p className="mt-3 text-base font-semibold text-white/85 first-letter:uppercase lg:mt-6 lg:text-2xl">
