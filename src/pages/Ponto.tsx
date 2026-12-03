@@ -65,7 +65,7 @@ const RelogioQuiosque = ({ local, aoSegurar }: { local?: string | null; aoSegura
         onPointerLeave={soltar}
         onPointerCancel={soltar}
         onContextMenu={(e) => aoSegurar && e.preventDefault()}
-        className="mx-auto mb-5 w-[min(62vw,17rem)] select-none drop-shadow-[0_2px_10px_rgba(255,255,255,0.25)] lg:mx-0 lg:mb-8 lg:w-[clamp(15rem,24vw,30rem)]"
+        className="mx-auto mb-5 w-[min(64vw,17rem)] select-none lg:mx-0 lg:mb-8 lg:w-[clamp(20rem,38vw,46rem)]"
       />
       {local && (
         <p className="mb-3 text-sm font-bold uppercase tracking-[0.14em] text-white/70 lg:mb-6 lg:text-base">
