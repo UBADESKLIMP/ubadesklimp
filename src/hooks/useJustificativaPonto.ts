@@ -30,6 +30,8 @@ export interface JustificativaPonto {
   marcacao_id: string | null;
   /** 'quiosque' quando o funcionário pediu pelo computador da loja. */
   origem?: string;
+  decidido_por?: string | null;
+  decidido_em?: string | null;
   created_at: string;
 }
 

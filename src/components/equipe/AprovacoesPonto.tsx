@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,12 +20,62 @@ interface Props {
 const formatarData = (iso: string) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 
+const quandoDecidiu = (iso: string) =>
+  new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+
+const diaSP = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+
+// Tipos que, ao aprovar, deveriam mexer no ponto da pessoa.
+const MEXE_NO_PONTO = ['esquecimento', 'marcacao_incorreta'];
+
 const AprovacoesPonto = ({ justificativas, loading, nomePorId, onDecidir }: Props) => {
   const [rejeitandoId, setRejeitandoId] = useState<string | null>(null);
   const [motivo, setMotivo] = useState('');
   const [processando, setProcessando] = useState<string | null>(null);
 
   const pendentes = justificativas.filter((j) => j.status === 'pendente');
+  const respondidas = useMemo(
+    () =>
+      justificativas
+        .filter((j) => j.status !== 'pendente')
+        .sort((a, b) => (b.decidido_em ?? b.created_at).localeCompare(a.decidido_em ?? a.created_at)),
+    [justificativas]
+  );
+
+  // Conferência: o ajuste aprovado entrou no ponto? (pessoa|dia que ganhou uma batida de ajuste)
+  const [ajustados, setAjustados] = useState<Set<string> | null>(null);
+  const idsParaConferir = useMemo(
+    () => [
+      ...new Set(
+        respondidas
+          .filter((j) => MEXE_NO_PONTO.includes(j.tipo) && j.status !== 'rejeitada')
+          .map((j) => j.colaborador_id)
+      ),
+    ],
+    [respondidas]
+  );
+  useEffect(() => {
+    if (idsParaConferir.length === 0) {
+      setAjustados(new Set());
+      return;
+    }
+    let vivo = true;
+    supabase
+      .from('ponto_marcacoes')
+      .select('funcionario_id, registrado_em')
+      .in('funcionario_id', idsParaConferir)
+      .in('origem', ['lancamento_gestor', 'correcao'])
+      .like('motivo_lancamento', 'Ajuste aprovado%')
+      .order('registrado_em', { ascending: false })
+      .limit(500)
+      .then(({ data }) => {
+        if (!vivo) return;
+        setAjustados(new Set((data ?? []).map((m) => `${m.funcionario_id}|${diaSP(m.registrado_em)}`)));
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [idsParaConferir]);
 
   const aprovar = async (id: string) => {
     setProcessando(id);
@@ -164,6 +215,55 @@ const AprovacoesPonto = ({ justificativas, loading, nomePorId, onDecidir }: Prop
               </div>
             ))}
           </div>
+        )}
+
+        {respondidas.length > 0 && (
+          <details className={pendentes.length === 0 ? 'mt-2' : 'mt-5 border-t border-blue-500/10 pt-4'}>
+            <summary className="cursor-pointer py-2 text-sm text-blue-300/80">
+              Já respondidas ({respondidas.length})
+            </summary>
+            <ul className="mt-2 divide-y divide-blue-500/10">
+              {respondidas.map((j) => {
+                const confere = MEXE_NO_PONTO.includes(j.tipo) && j.status !== 'rejeitada' && ajustados !== null;
+                const entrou = ajustados?.has(`${j.colaborador_id}|${j.data}`);
+                return (
+                  <li key={j.id} className="space-y-1 py-2.5">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                      <span className="font-medium text-white">{nomePorId.get(j.colaborador_id) ?? 'Colaborador'}</span>
+                      <span className="font-mono text-xs tabular-nums text-blue-300/60">{formatarData(j.data)}</span>
+                      <span className="text-xs text-blue-300/70">{TIPO_LABEL[j.tipo]}</span>
+                      <span
+                        className={`text-[10px] uppercase tracking-wider rounded px-1.5 py-0.5 border ${
+                          j.status === 'rejeitada'
+                            ? 'border-[#C0392B]/50 text-[#ff8a7a] bg-[#C0392B]/10'
+                            : 'border-[#2F9E44]/50 text-[#7be0a0] bg-[#2F9E44]/10'
+                        }`}
+                      >
+                        {STATUS_LABEL[j.status]}
+                      </span>
+                      {confere && (
+                        <span
+                          className={`text-[10px] uppercase tracking-wider rounded px-1.5 py-0.5 border ${
+                            entrou
+                              ? 'border-[#2F9E44]/50 text-[#7be0a0] bg-[#2F9E44]/10'
+                              : 'border-[#f0b429]/60 text-[#f0b429] bg-[#f0b429]/10'
+                          }`}
+                        >
+                          {entrou ? 'entrou no ponto' : 'não mexeu no ponto'}
+                        </span>
+                      )}
+                    </div>
+                    <p className="border-l-2 border-blue-500/30 pl-3 text-xs text-blue-300/60">{j.motivo}</p>
+                    <p className="text-[11px] text-blue-300/50">
+                      {j.decidido_por ? `por ${nomePorId.get(j.decidido_por) ?? 'gestor'}` : ''}
+                      {j.decidido_em ? ` em ${quandoDecidiu(j.decidido_em)}` : ''}
+                      {j.motivo_rejeicao ? ` · motivo: ${j.motivo_rejeicao}` : ''}
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
+          </details>
         )}
       </CardContent>
     </Card>
