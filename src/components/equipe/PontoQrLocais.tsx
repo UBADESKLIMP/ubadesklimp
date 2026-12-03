@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { QrCode, Loader2, Printer, RefreshCw, Smartphone } from 'lucide-react';
+import { QrCode, Loader2, Printer, RefreshCw, Smartphone, Trash2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,6 +24,7 @@ interface Props {
   podeGerenciar: boolean;
   criarLocalQr: (nome: string) => Promise<{ ok: boolean; token?: string; mensagem?: string }>;
   rotacionarQr: (localId: string) => Promise<{ ok: boolean; token?: string; mensagem?: string }>;
+  excluirLocalQr: (localId: string) => Promise<boolean>;
   decidirDispositivo: (id: string, aprovar: boolean) => Promise<boolean>;
 }
 
@@ -34,12 +35,14 @@ const PontoQrLocais = ({
   podeGerenciar,
   criarLocalQr,
   rotacionarQr,
+  excluirLocalQr,
   decidirDispositivo,
 }: Props) => {
   const [nome, setNome] = useState('Cozinha');
   const [tamanho, setTamanho] = useState<'miniatura' | 'grande'>('miniatura');
   const [trabalhando, setTrabalhando] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [excluindo, setExcluindo] = useState<string | null>(null);
 
   // O token só existe no momento em que é gerado. Imprimir na hora é o
   // caminho normal; quem perder o cartaz rotaciona e imprime de novo.
@@ -70,6 +73,15 @@ const PontoQrLocais = ({
       return;
     }
     await gerarEImprimir(local, r.token);
+  };
+
+  const excluir = async (local: LocalQr) => {
+    setErro(null);
+    setTrabalhando(local.id);
+    const ok = await excluirLocalQr(local.id);
+    setTrabalhando(null);
+    setExcluindo(null);
+    if (!ok) setErro('Não foi possível excluir.');
   };
 
   const pendentes = dispositivos.filter((d) => d.status === 'pendente');
@@ -160,6 +172,37 @@ const PontoQrLocais = ({
                       Novo código e cartaz
                     </Button>
                   )}
+                  {podeGerenciar && (excluindo === l.id ? (
+                    <>
+                      <Button
+                        size="sm"
+                        className="h-9 bg-[#C0392B] hover:bg-[#C0392B]/80"
+                        disabled={trabalhando === l.id}
+                        onClick={() => excluir(l)}
+                      >
+                        Confirmar exclusão
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-9 text-blue-300/70 hover:text-white hover:bg-blue-500/10"
+                        onClick={() => setExcluindo(null)}
+                      >
+                        Cancelar
+                      </Button>
+                    </>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      aria-label={`Excluir QR ${l.nome}`}
+                      className="h-9 border-[#C0392B]/40 text-[#ff8a7a] hover:bg-[#C0392B]/10 hover:text-white"
+                      onClick={() => setExcluindo(l.id)}
+                    >
+                      <Trash2 className="h-3.5 w-3.5 mr-2" />
+                      Excluir
+                    </Button>
+                  ))}
                 </div>
               ))}
             </div>

@@ -401,6 +401,7 @@ export const usePontoQrEDispositivos = (empresaId: string | null) => {
         .select('id, nome, ativo, marcacoes_permitidas, qr_token_hash')
         .eq('empresa_id', empresaId)
         .eq('tipo', 'qr')
+        .eq('ativo', true)
         .order('created_at'),
       supabase
         .from('ponto_dispositivos')
@@ -477,6 +478,18 @@ export const usePontoQrEDispositivos = (empresaId: string | null) => {
     return data as unknown as { ok: boolean; token: string };
   };
 
+  // Não apaga a linha: batidas e tentativas antigas apontam pra ela. Desativa e
+  // zera o código, então o cartaz impresso para de funcionar na hora.
+  const excluirLocalQr = async (localId: string) => {
+    const { error } = await supabase
+      .from('ponto_locais')
+      .update({ ativo: false, qr_token_hash: null })
+      .eq('id', localId)
+      .eq('tipo', 'qr');
+    if (!error) await carregar();
+    return !error;
+  };
+
   const decidirDispositivo = async (id: string, aprovar: boolean) => {
     const { error } = await supabase.rpc('ponto_decidir_dispositivo', {
       p_dispositivo_id: id,
@@ -494,6 +507,7 @@ export const usePontoQrEDispositivos = (empresaId: string | null) => {
     recarregar: carregar,
     criarLocalQr,
     rotacionarQr,
+    excluirLocalQr,
     decidirDispositivo,
   };
 };

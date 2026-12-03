@@ -837,6 +837,7 @@ const PontoManager = () => {
             podeGerenciar={equipeAccess.isEquipeAdmin}
             criarLocalQr={qrEDispositivos.criarLocalQr}
             rotacionarQr={qrEDispositivos.rotacionarQr}
+            excluirLocalQr={qrEDispositivos.excluirLocalQr}
             decidirDispositivo={qrEDispositivos.decidirDispositivo}
           />
         </TabsContent>
