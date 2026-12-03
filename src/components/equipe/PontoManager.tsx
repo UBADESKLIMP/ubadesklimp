@@ -27,6 +27,7 @@ import { useEquipeAccess } from '@/hooks/useEquipeAccess';
 import { useToast } from '@/hooks/use-toast';
 import PontoQrLocais from './PontoQrLocais';
 import PedidosDeBatida from './PedidosDeBatida';
+import ControleDeCaixa from './ControleDeCaixa';
 import LancarMarcacaoDialog from './LancarMarcacaoDialog';
 import EspelhoDePonto from './EspelhoDePonto';
 import CorrigirBatidaDialog from './CorrigirBatidaDialog';
@@ -372,6 +373,8 @@ const PontoManager = () => {
       {equipeAccess.isEquipeAdmin && (
         <PedidosDeBatida empresaId={empresaAtiva} onDecidido={recarregarDia} />
       )}
+
+      {equipeAccess.isEquipeAdmin && empresaAtiva && <ControleDeCaixa empresaId={empresaAtiva} />}
 
       <div className="grid gap-4 grid-cols-2 lg:grid-cols-4 mb-6">
         <AdminStatCard icon={Users} label="Na loja" value={contagem.naLoja} hint="agora" />

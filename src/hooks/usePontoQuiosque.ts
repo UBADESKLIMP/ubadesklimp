@@ -156,6 +156,22 @@ export interface PedidoDeChinelo {
   observacao?: string;
 }
 
+export interface CaixaSaldo {
+  limite: number;
+  retirado: number;
+  restante: number;
+  mes: string;
+}
+
+export interface ResultadoCaixa extends Partial<CaixaSaldo> {
+  ok: boolean;
+  mensagem?: string;
+  valor?: number;
+  passou?: boolean;
+  ja_existia?: boolean;
+  ultimas?: { em: string; valor: number; por: string }[];
+}
+
 export interface ResultadoChinelo {
   ok: boolean;
   mensagem?: string;
@@ -519,6 +535,26 @@ export const usePontoQuiosque = () => {
     return data as unknown as ResultadoChinelo;
   };
 
+  /** Controle de caixa (tela escondida): o PIN diz quem consultou ou lançou a retirada. */
+  const caixaConsultarPorPin = async (pin: string): Promise<ResultadoCaixa> => {
+    if (!token) return { ok: false, mensagem: 'Este computador não está registrado.' };
+    const { data, error } = await supabase.rpc('ponto_caixa_consultar', { p_pin: pin, p_estacao_token: token });
+    if (error) return { ok: false, mensagem: 'Não conseguimos consultar agora. Tente de novo.' };
+    return data as unknown as ResultadoCaixa;
+  };
+
+  const caixaLancarPorPin = async (pin: string, valor: number, observacao?: string): Promise<ResultadoCaixa> => {
+    if (!token) return { ok: false, mensagem: 'Este computador não está registrado.' };
+    const { data, error } = await supabase.rpc('ponto_caixa_lancar', {
+      p_pin: pin,
+      p_estacao_token: token,
+      p_valor: valor,
+      p_observacao: observacao,
+    });
+    if (error) return { ok: false, mensagem: 'Não conseguimos registrar agora. Tente de novo.' };
+    return data as unknown as ResultadoCaixa;
+  };
+
   /** Quantos pedidos de chinelo feitos pelo cliente (QR) esperam um funcionário aceitar. */
   const chinelosAConfirmarQtd = async (): Promise<number> => {
     if (!token) return 0;
@@ -682,6 +718,8 @@ export const usePontoQuiosque = () => {
     meuPontoPorPin,
     contestarPorPin,
     anotarChineloPorPin,
+    caixaConsultarPorPin,
+    caixaLancarPorPin,
     buscarProduto,
     reportarFaltantesPorPin,
     sairDoQuiosque,

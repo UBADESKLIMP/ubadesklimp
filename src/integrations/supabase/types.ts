@@ -2156,6 +2156,42 @@ export type Database = {
           },
         ]
       }
+      caixa_config: {
+        Row: {
+          empresa_id: string
+          limite_mensal: number
+          updated_at: string
+          updated_by: string | null
+        }
+        // Só as funções do banco gravam aqui.
+        Insert: never
+        Update: never
+        Relationships: []
+      }
+      caixa_retiradas: {
+        Row: {
+          cancelada_em: string | null
+          cancelada_por: string | null
+          created_at: string
+          empresa_id: string
+          id: string
+          lancado_por: string
+          motivo_cancelamento: string | null
+          observacao: string | null
+          valor: number
+        }
+        Insert: never
+        Update: never
+        Relationships: [
+          {
+            foreignKeyName: "caixa_retiradas_lancado_por_fkey"
+            columns: ["lancado_por"]
+            isOneToOne: false
+            referencedRelation: "staff_members"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       ponto_pedidos_batida: {
         Row: {
           aparelho_hash: string | null
@@ -3756,6 +3792,22 @@ export type Database = {
       ponto_proxima_marcacao: {
         Args: { p_funcionario_id: string }
         Returns: Database["public"]["Enums"]["ponto_marcacao_tipo"]
+      }
+      caixa_cancelar_retirada: {
+        Args: { p_id: string; p_motivo: string }
+        Returns: Json
+      }
+      caixa_definir_limite: {
+        Args: { p_empresa_id: string; p_limite: number }
+        Returns: Json
+      }
+      ponto_caixa_consultar: {
+        Args: { p_estacao_token: string; p_pin: string }
+        Returns: Json
+      }
+      ponto_caixa_lancar: {
+        Args: { p_estacao_token: string; p_observacao?: string; p_pin: string; p_valor: number }
+        Returns: Json
       }
       ponto_decidir_pedido: {
         Args: { p_autorizar: boolean; p_motivo?: string; p_pedido_id: string }

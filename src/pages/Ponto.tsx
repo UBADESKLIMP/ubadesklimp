@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Wifi, WifiOff, Clock, DoorOpen, PackagePlus, Unlock, Loader2, ArrowLeft, ClipboardCheck, Footprints } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -14,6 +14,7 @@ import EntradaEsquecida from '@/components/ponto/EntradaEsquecida';
 import PedirChinelo from '@/components/ponto/PedirChinelo';
 import ConfirmarChinelos from '@/components/ponto/ConfirmarChinelos';
 import ReportarFaltante from '@/components/ponto/ReportarFaltante';
+import CaixaQuiosque from '@/components/ponto/CaixaQuiosque';
 import { usePontoInstalavel } from '@/hooks/usePontoInstalavel';
 import {
   usePontoQuiosque,
@@ -34,8 +35,15 @@ const HORA_DE_FECHAR = 18;
  * O horário é o herói do quiosque: enorme, em branco sobre o degradê da tela
  * (que é escuro por desenho, então o branco vale em qualquer tema).
  */
-const RelogioQuiosque = ({ local }: { local?: string | null }) => {
+const RelogioQuiosque = ({ local, aoSegurar }: { local?: string | null; aoSegurar?: () => void }) => {
   const [agora, setAgora] = useState(new Date());
+  // Segurar o relógio por 3 segundos abre a tela escondida do caixa.
+  const segurando = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const soltar = () => {
+    if (segurando.current) clearTimeout(segurando.current);
+    segurando.current = null;
+  };
+  useEffect(() => soltar, []);
   useEffect(() => {
     const t = setInterval(() => setAgora(new Date()), 1000);
     return () => clearInterval(t);
@@ -49,7 +57,18 @@ const RelogioQuiosque = ({ local }: { local?: string | null }) => {
           Ponto · {local}
         </p>
       )}
-      <p className="font-mono text-[clamp(3.6rem,17vw,6.5rem)] font-medium leading-none tracking-tight tabular-nums text-white lg:text-[clamp(5.5rem,12.5vw,13rem)]">
+      <p
+        onPointerDown={() => {
+          if (!aoSegurar) return;
+          soltar();
+          segurando.current = setTimeout(aoSegurar, 3000);
+        }}
+        onPointerUp={soltar}
+        onPointerLeave={soltar}
+        onPointerCancel={soltar}
+        onContextMenu={(e) => aoSegurar && e.preventDefault()}
+        className="select-none font-mono text-[clamp(3.6rem,17vw,6.5rem)] font-medium leading-none tracking-tight tabular-nums text-white lg:text-[clamp(5.5rem,12.5vw,13rem)]"
+      >
         {hora}
       </p>
       <p className="mt-3 text-base font-semibold text-white/85 first-letter:uppercase lg:mt-6 lg:text-2xl">
@@ -68,7 +87,7 @@ interface AvisoAtual {
   codigo?: string;
 }
 
-type Tela = 'ponto' | 'abrir-loja' | 'faltante' | 'checar' | 'chinelo' | 'chinelos-confirmar' | 'entrada-duvida' | 'manutencao' | 'bastidor';
+type Tela = 'ponto' | 'abrir-loja' | 'faltante' | 'checar' | 'chinelo' | 'chinelos-confirmar' | 'entrada-duvida' | 'manutencao' | 'bastidor' | 'caixa';
 
 const Ponto = () => {
   usePontoInstalavel();
@@ -87,6 +106,8 @@ const Ponto = () => {
     meuPontoPorPin,
     contestarPorPin,
     anotarChineloPorPin,
+    caixaConsultarPorPin,
+    caixaLancarPorPin,
     chinelosAConfirmarQtd,
     chinelosAConfirmarPorPin,
     decidirChineloPorPin,
@@ -174,9 +195,11 @@ const Ponto = () => {
     const t = setTimeout(voltarAoInicio, SEGUNDOS_ATE_LIMPAR * 1000);
     const resetar = () => clearTimeout(t);
     window.addEventListener('pointerdown', resetar, { once: true });
+    window.addEventListener('keydown', resetar, { once: true });
     return () => {
       clearTimeout(t);
       window.removeEventListener('pointerdown', resetar);
+      window.removeEventListener('keydown', resetar);
     };
   }, [tela, pin, aviso, voltarAoInicio]);
 
@@ -404,7 +427,7 @@ const Ponto = () => {
   const secundaria = tela !== 'ponto';
 
   // Tela principal do quiosque: o fundo é o degradê inteiro, sem cartão em volta.
-  const emPonto = tela === 'ponto' || tela === 'abrir-loja' || tela === 'faltante' || tela === 'checar' || tela === 'chinelo' || tela === 'chinelos-confirmar' || tela === 'entrada-duvida' || tela === 'manutencao';
+  const emPonto = tela === 'ponto' || tela === 'abrir-loja' || tela === 'faltante' || tela === 'checar' || tela === 'chinelo' || tela === 'chinelos-confirmar' || tela === 'entrada-duvida' || tela === 'manutencao' || tela === 'caixa';
 
   return (
     <div
@@ -470,7 +493,17 @@ const Ponto = () => {
       <AjustaNaTela>
         {tela === 'ponto' && (
           <main className="flex flex-1 flex-col items-center justify-center gap-5 px-6 pb-4 lg:gap-6 lg:grid lg:grid-cols-[1.35fr_1fr] lg:gap-6 lg:px-14 lg:pb-10">
-            <RelogioQuiosque local={demo ? undefined : painel ? doPainel.contexto?.local : contexto?.local} />
+            <RelogioQuiosque
+              local={demo ? undefined : painel ? doPainel.contexto?.local : contexto?.local}
+              aoSegurar={
+                demo || painel
+                  ? undefined
+                  : () => {
+                      setPin('');
+                      setTela('caixa');
+                    }
+              }
+            />
 
             <div className="w-full lg:flex lg:flex-col lg:items-center lg:justify-center">
               <p className="mb-4 text-center text-base font-medium text-white/85 lg:mb-6 lg:text-lg">
@@ -517,6 +550,10 @@ const Ponto = () => {
             onAlmoco={confirmarAlmoco}
             onVoltar={voltarAoInicio}
           />
+        )}
+
+        {tela === 'caixa' && (
+          <CaixaQuiosque consultar={caixaConsultarPorPin} lancar={caixaLancarPorPin} onVoltar={voltarAoInicio} />
         )}
 
         {tela === 'chinelo' && (
