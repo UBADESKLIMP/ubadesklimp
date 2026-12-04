@@ -63,6 +63,10 @@ const EspelhoDePonto = ({ empresaId, onArrumar }: Props) => {
           #espelho-impresso-raiz { display: block !important; }
           .folha { break-after: page; }
           .folha:last-child { break-after: auto; }
+          .folha table th, .folha table td { padding: 0.7mm 2.4mm; white-space: nowrap; }
+          .folha table th:first-child, .folha table td:first-child { padding-left: 0; }
+          .folha table td:last-child, .folha table th:last-child { white-space: normal; }
+          .folha tbody tr { border-bottom: 0.2mm solid #ddd; }
           @page { size: A4 portrait; margin: 14mm 12mm; }
         }
         #espelho-impresso-raiz { display: none; }
@@ -234,7 +238,7 @@ export const CartaoDaPessoa = ({
       jornada {pessoa.jornada ?? '—'} · {hhmm(pessoa.jornada_min)} por dia
     </p>
 
-    <table className="w-full text-sm font-mono tabular-nums">
+    <table className="w-full text-sm font-mono tabular-nums [&_td]:px-3 [&_td]:py-2.5 [&_th]:px-3">
       <thead>
         <tr className="text-[11px] text-blue-300/40">
           <th className="text-left font-normal py-1.5 w-[4.5rem]">Dia</th>
@@ -356,7 +360,7 @@ export const FolhaImpressa = ({
   pagina: number;
   de: number;
 }) => (
-  <div className="folha text-black" style={{ fontSize: '9.5pt', lineHeight: 1.35 }}>
+  <div className="folha text-black" style={{ fontSize: '9pt', lineHeight: 1.35 }}>
     <div className="flex justify-between items-baseline border-b border-black pb-1 mb-2">
       <strong>{empresa}</strong>
       <span>Cartão de ponto — {mesPorExtenso(mes)}</span>
@@ -416,7 +420,7 @@ export const FolhaImpressa = ({
       </tfoot>
     </table>
 
-    <div style={{ marginTop: '6mm' }}>
+    <div style={{ marginTop: '5mm' }}>
       Dias trabalhados: {pessoa.totais.dias_trabalhados} &nbsp;&nbsp;
       Faltas: {pessoa.totais.faltas} &nbsp;&nbsp;
       Atrasos: {pessoa.totais.atrasos} &nbsp;&nbsp;
@@ -430,7 +434,7 @@ export const FolhaImpressa = ({
       )}
     </div>
 
-    <div className="flex justify-between" style={{ marginTop: '16mm' }}>
+    <div className="flex justify-between" style={{ marginTop: '12mm' }}>
       <div style={{ borderTop: '1px solid #000', width: '68mm', textAlign: 'center', paddingTop: '2px' }}>
         {pessoa.nome}
       </div>

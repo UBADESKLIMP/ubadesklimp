@@ -25,6 +25,8 @@ interface Props {
   contestar: (pin: string, pedido: PedidoDeContestacao) => Promise<ResultadoContestacao>;
   onFim: (a: AvisoAtual) => void;
   onVoltar: () => void;
+  /** Vindo da tela "está certo?": o PIN já foi conferido, pula a digitação. */
+  pinInicial?: string;
 }
 
 type Passo = 'pin' | 'ponto' | 'tipo' | 'esqueci' | 'duplicada' | 'errado' | 'outro' | 'resumo';
@@ -91,9 +93,9 @@ const SELO_DO_PEDIDO: Record<string, { texto: string; cor: string }> = {
  * gestor ali mesmo, sem abrir o site. Nada muda no ponto sozinho: o pedido entra
  * na fila de aprovação do gestor, e a resposta aparece aqui na próxima vez.
  */
-const MeuPontoQuiosque = ({ meuPonto, contestar, onFim, onVoltar }: Props) => {
+const MeuPontoQuiosque = ({ meuPonto, contestar, onFim, onVoltar, pinInicial }: Props) => {
   const [passo, setPasso] = useState<Passo>('pin');
-  const [pin, setPin] = useState('');
+  const [pin, setPin] = useState(pinInicial ?? '');
   const [consultando, setConsultando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [dados, setDados] = useState<ResultadoMeuPonto | null>(null);
@@ -143,6 +145,11 @@ const MeuPontoQuiosque = ({ meuPonto, contestar, onFim, onVoltar }: Props) => {
     setDiaVisto(r.dias?.[0]?.dia ?? '');
     setPasso('ponto');
   };
+
+  useEffect(() => {
+    if (pinInicial) consultar();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const comecar = (novoTipo: Tipo) => {
     setTipo(novoTipo);

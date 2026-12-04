@@ -10,6 +10,7 @@ import Aviso from '@/components/ponto/Aviso';
 import Bastidor from '@/components/ponto/Bastidor';
 import AbrirLoja from '@/components/ponto/AbrirLoja';
 import MeuPontoQuiosque from '@/components/ponto/MeuPontoQuiosque';
+import ConferirBatida from '@/components/ponto/ConferirBatida';
 import EntradaEsquecida from '@/components/ponto/EntradaEsquecida';
 import PedirChinelo from '@/components/ponto/PedirChinelo';
 import ConfirmarChinelos from '@/components/ponto/ConfirmarChinelos';
@@ -22,6 +23,7 @@ import {
   TIPO_LABEL,
   type Atalho,
   type FichaDaEstacao,
+  type MarcacaoDeHoje,
   type ResultadoBatida,
 } from '@/hooks/usePontoQuiosque';
 
@@ -98,6 +100,7 @@ const Ponto = () => {
     registrarEstacao,
     ativarComCodigo,
     baterPontoPorPin,
+    minhasMarcacoesPorPin,
     saidaAlmocoSemEntradaPorPin,
     abrirLojaPorPin,
     marcarPresentesPorPin,
@@ -133,6 +136,9 @@ const Ponto = () => {
   const [duvida, setDuvida] = useState<{ pin: string; nome?: string; escalaEntrada?: string; agora?: string } | null>(null);
   const [pin, setPin] = useState('');
   const [aviso, setAviso] = useState<AvisoAtual | null>(null);
+  // Depois da batida: o dia da pessoa e a pergunta "está certo?".
+  const [conferir, setConferir] = useState<{ nome?: string; marcacoes: MarcacaoDeHoje[]; pin: string } | null>(null);
+  const [pinChecar, setPinChecar] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [nomeEstacao, setNomeEstacao] = useState('PC da frente');
   const [codigoEstacao, setCodigoEstacao] = useState('');
@@ -155,6 +161,8 @@ const Ponto = () => {
     setTela('ponto');
     setPin('');
     setAviso(null);
+    setConferir(null);
+    setPinChecar('');
     setDuvida(null);
   }, []);
 
@@ -191,7 +199,7 @@ const Ponto = () => {
 
   // Ninguém pode deixar meio PIN digitado na tela: sem toque, limpa.
   useEffect(() => {
-    if (tela === 'ponto' && !pin && !aviso) return;
+    if (tela === 'ponto' && !pin && !aviso && !conferir) return;
     const t = setTimeout(voltarAoInicio, SEGUNDOS_ATE_LIMPAR * 1000);
     const resetar = () => clearTimeout(t);
     window.addEventListener('pointerdown', resetar, { once: true });
@@ -247,14 +255,22 @@ const Ponto = () => {
       return;
     }
 
-    mostrarBatida(r);
+    mostrarBatida(r, undefined, pinUsado);
   };
 
   /** O aviso depois de uma batida (igual para a batida normal e para a que veio da pergunta). */
-  const mostrarBatida = (r: ResultadoBatida, complemento?: string) => {
+  const mostrarBatida = async (r: ResultadoBatida, complemento?: string, pinDaBatida?: string) => {
     if (!r.ok) {
       mostrarAviso({ ok: false, mensagem: r.mensagem });
       return;
+    }
+    // Depois de qualquer batida que não seja a entrada: mostra o dia e pergunta "está certo?".
+    if (pinDaBatida && !r.ignorada && r.tipo && r.tipo !== 'entrada') {
+      const dia = await minhasMarcacoesPorPin(pinDaBatida);
+      if (dia.ok && dia.marcacoes?.length) {
+        setConferir({ nome: r.nome ?? dia.nome, marcacoes: dia.marcacoes, pin: pinDaBatida });
+        return;
+      }
     }
     const hora = r.registrado_em
       ? new Date(r.registrado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
@@ -274,7 +290,7 @@ const Ponto = () => {
     if (!duvida) return;
     const r = await baterPontoPorPin(duvida.pin, 'entrada');
     setDuvida(null);
-    mostrarBatida(r);
+    mostrarBatida(r, undefined, duvida.pin);
   };
 
   // "Estou saindo para o almoço": grava a saída e abre o pedido da entrada com a hora que ele disse.
@@ -283,7 +299,7 @@ const Ponto = () => {
     const r = await saidaAlmocoSemEntradaPorPin(duvida.pin, horaChegada);
     if (!r.ok) return r.mensagem ?? 'Não deu para registrar. Tente de novo.';
     setDuvida(null);
-    mostrarBatida(r, `Pedido da entrada (chegou às ${r.chegada ?? horaChegada}) enviado ao gestor.`);
+    mostrarBatida(r, `Pedido da entrada (chegou às ${r.chegada ?? horaChegada}) enviado ao gestor.`, duvida.pin);
     return null;
   };
 
@@ -438,6 +454,18 @@ const Ponto = () => {
       style={emPonto ? { background: FUNDO_TELA } : undefined}
     >
       {aviso && <Aviso {...aviso} onFim={voltarAoInicio} />}
+      {conferir && (
+        <ConferirBatida
+          nome={conferir.nome}
+          marcacoes={conferir.marcacoes}
+          onFim={voltarAoInicio}
+          onErrado={() => {
+            setPinChecar(conferir.pin);
+            setConferir(null);
+            setTela('checar');
+          }}
+        />
+      )}
 
       <header className="flex items-center justify-between px-5 py-3.5">
         <span className={cn('text-xs tracking-wide', emPonto ? 'text-white/60' : 'text-[#8A9290]')}>
@@ -565,7 +593,13 @@ const Ponto = () => {
         )}
 
         {tela === 'checar' && (
-          <MeuPontoQuiosque meuPonto={meuPontoPorPin} contestar={contestarPorPin} onFim={mostrarAviso} onVoltar={voltarAoInicio} />
+          <MeuPontoQuiosque
+            meuPonto={meuPontoPorPin}
+            contestar={contestarPorPin}
+            onFim={mostrarAviso}
+            onVoltar={voltarAoInicio}
+            pinInicial={pinChecar || undefined}
+          />
         )}
 
         {tela === 'bastidor' && ficha && (
