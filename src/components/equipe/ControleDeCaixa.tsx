@@ -20,11 +20,16 @@ const reais = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', curr
 const quando = (iso: string) =>
   new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
-// Início do mês de hoje em São Paulo (o banco usa a mesma regra).
-const inicioDoMes = () => {
-  const hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }); // AAAA-MM-DD
-  return new Date(`${hoje.slice(0, 7)}-01T00:00:00-03:00`);
+// Mês de hoje em São Paulo (AAAA-MM); o banco usa a mesma regra.
+const mesDeHoje = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }).slice(0, 7);
+const inicioDe = (mes: string) => new Date(`${mes}-01T00:00:00-03:00`);
+const somaMes = (mes: string, n: number) => {
+  const [a, m] = mes.split('-').map(Number);
+  const d = new Date(Date.UTC(a, m - 1 + n, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
 };
+const nomeDoMes = (mes: string) =>
+  new Date(`${mes}-15T12:00:00-03:00`).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
 
 /**
  * Retiradas de dinheiro do caixa lançadas no quiosque (tela escondida).
@@ -38,9 +43,12 @@ const ControleDeCaixa = ({ empresaId }: { empresaId: string }) => {
   const [cancelando, setCancelando] = useState<string | null>(null);
   const [motivo, setMotivo] = useState('');
   const [ocupado, setOcupado] = useState(false);
+  const [mes, setMes] = useState(mesDeHoje());
+  const ehMesAtual = mes === mesDeHoje();
 
   const carregar = useCallback(async () => {
-    const desde = new Date(inicioDoMes().getTime() - 62 * 24 * 60 * 60 * 1000).toISOString();
+    const desde = inicioDe(mes).toISOString();
+    const ate = inicioDe(somaMes(mes, 1)).toISOString();
     const [cfg, ret] = await Promise.all([
       supabase.from('caixa_config').select('limite_mensal').eq('empresa_id', empresaId).maybeSingle(),
       supabase
@@ -50,20 +58,20 @@ const ControleDeCaixa = ({ empresaId }: { empresaId: string }) => {
         )
         .eq('empresa_id', empresaId)
         .gte('created_at', desde)
+        .lt('created_at', ate)
         .order('created_at', { ascending: false }),
     ]);
     const l = Number(cfg.data?.limite_mensal ?? 1000);
     setLimite(l);
     setLimiteTexto(String(l));
     if (!ret.error) setLista((ret.data ?? []) as unknown as Retirada[]);
-  }, [empresaId]);
+  }, [empresaId, mes]);
 
   useEffect(() => {
     carregar();
   }, [carregar]);
 
-  const inicio = inicioDoMes().getTime();
-  const doMes = lista.filter((r) => !r.cancelada_em && new Date(r.created_at).getTime() >= inicio);
+  const doMes = lista.filter((r) => !r.cancelada_em);
   const retirado = doMes.reduce((s, r) => s + Number(r.valor), 0);
   const restante = limite - retirado;
 
@@ -108,14 +116,24 @@ const ControleDeCaixa = ({ empresaId }: { empresaId: string }) => {
             <Banknote className="h-4 w-4 text-blue-400" />
             Controle de caixa
             <span className={`ml-2 font-mono ${restante < 0 ? 'text-[#ff8a7a]' : 'text-blue-300'}`}>
-              {restante < 0 ? `passou ${reais(-restante)}` : `restam ${reais(restante)}`}
+              {restante < 0 ? `passou ${reais(-restante)}` : `restam ${reais(restante)}`}{ehMesAtual ? '' : ` (${nomeDoMes(mes)})`}
             </span>
           </summary>
 
           <p className="mt-3 text-xs text-blue-300/50">
-            Retirado neste mês: {reais(retirado)} de {reais(limite)}. Volta a zero no dia 1. É só registro:
-            não impede ninguém de pegar sem lançar.
+            Retirado em {nomeDoMes(mes)}: {reais(retirado)} de {reais(limite)}. Volta a zero no dia 1. É só
+            registro: não impede ninguém de pegar sem lançar.
           </p>
+
+          <div className="mt-3 flex items-center gap-2">
+            <Button size="sm" variant="outline" className="h-9 border-blue-500/20 text-blue-200" onClick={() => setMes(somaMes(mes, -1))}>
+              ← Mês anterior
+            </Button>
+            <span className="min-w-36 text-center text-sm capitalize text-white">{nomeDoMes(mes)}</span>
+            <Button size="sm" variant="outline" className="h-9 border-blue-500/20 text-blue-200" disabled={ehMesAtual} onClick={() => setMes(somaMes(mes, 1))}>
+              Próximo →
+            </Button>
+          </div>
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <span className="text-xs text-blue-300/70">Limite do mês (R$):</span>
@@ -132,7 +150,7 @@ const ControleDeCaixa = ({ empresaId }: { empresaId: string }) => {
           </div>
 
           {lista.length === 0 ? (
-            <p className="mt-4 text-sm text-blue-300/60">Nenhuma retirada lançada ainda.</p>
+            <p className="mt-4 text-sm text-blue-300/60">Nenhuma retirada lançada neste mês.</p>
           ) : (
             <ul className="mt-4 divide-y divide-blue-500/10">
               {lista.map((r) => (
