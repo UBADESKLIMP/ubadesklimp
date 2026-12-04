@@ -169,7 +169,7 @@ export interface ResultadoCaixa extends Partial<CaixaSaldo> {
   valor?: number;
   passou?: boolean;
   ja_existia?: boolean;
-  ultimas?: { em: string; valor: number; por: string }[];
+  ultimas?: { em: string; valor: number; obs: string | null }[];
 }
 
 export interface ResultadoChinelo {

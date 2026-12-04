@@ -165,7 +165,7 @@ const CaixaQuiosque = ({ consultar, lancar, onVoltar }: Props) => {
                 {saldo.ultimas.map((u, i) => (
                   <li key={i} className="flex justify-between border-b border-white/10 pb-1.5">
                     <span>
-                      {quando(u.em)} · {u.por}
+                      {quando(u.em)} · {u.obs || 'sem observação'}
                     </span>
                     <span className="font-mono tabular-nums">{reais(u.valor)}</span>
                   </li>
