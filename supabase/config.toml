@@ -28,3 +28,6 @@ verify_jwt = false
 
 [functions.ler-pedido-foto]
 verify_jwt = false
+
+[functions.triagem-processar]
+verify_jwt = false

@@ -21,6 +21,7 @@ import AvisarFaltaSimples from '@/components/AvisarFaltaSimples';
 import CotacoesManager from '@/components/quotes/CotacoesManager';
 import ChinelosManager from '@/components/chinelos/ChinelosManager';
 import OrcamentosManager from '@/components/orcamentos/OrcamentosManager';
+import TriagemManager from '@/components/triagem/TriagemManager';
 import EntregasManager from '@/components/entregas/EntregasManager';
 import { useStaffAccess } from '@/hooks/useStaffAccess';
 import { useEquipeAccess } from '@/hooks/useEquipeAccess';
@@ -43,7 +44,7 @@ import { usePainelInstalavel } from '@/hooks/usePainelInstalavel';
 
 const SECOES: AdminSection[] = [
   'home', 'financeiro', 'orders', 'products', 'automotive', 'highlights', 'categories',
-  'suppliers', 'missing', 'quotes', 'chinelos', 'entregas', 'orcamentos', 'staff', 'equipe', 'ponto', 'meus-registros',
+  'suppliers', 'missing', 'quotes', 'chinelos', 'entregas', 'orcamentos', 'triagem', 'staff', 'equipe', 'ponto', 'meus-registros',
 ];
 
 const Admin = () => {
@@ -413,6 +414,9 @@ const Admin = () => {
 
       case 'orcamentos':
         return <OrcamentosManager />;
+
+      case 'triagem':
+        return <TriagemManager />;
 
       case 'staff':
         return <StaffManager />;

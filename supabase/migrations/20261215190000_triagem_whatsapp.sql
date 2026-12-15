@@ -1,0 +1,4 @@
+-- Aplicada no Supabase em 15/12/2026 (migration triagem_whatsapp).
+-- Tabelas: triagem_mensagens (mensagem + o que a IA preparou), triagem_varreduras (botao "Puxar mensagens"),
+-- triagem_config (chave interna das funcoes; RLS ligado e sem policy: so o servidor le).
+-- Funcoes: triagem-processar (classifica, sugere resposta, monta orcamento) e ler-pedido-foto (aceita a chave interna).

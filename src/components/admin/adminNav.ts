@@ -13,6 +13,7 @@ import {
   Route,
   Footprints,
   FileText,
+  Inbox,
   Users,
   Clock,
   ClipboardCheck as ClipboardCheckIcon,
@@ -35,6 +36,7 @@ export type AdminSection =
   | 'chinelos'
   | 'entregas'
   | 'orcamentos'
+  | 'triagem'
   | 'staff'
   | 'equipe'
   | 'ponto'
@@ -94,6 +96,15 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     key: 'orcamentos',
     label: 'Orçamentos',
     icon: FileText,
+    equipeAcesso: 'gestor_ou_admin',
+    permission: 'entregas',
+    group: 'operacao',
+  },
+  // Caixa de triagem do WhatsApp (mensagens já separadas, com resposta e orçamento prontos): mesma guarda das Entregas.
+  {
+    key: 'triagem',
+    label: 'Triagem WhatsApp',
+    icon: Inbox,
     equipeAcesso: 'gestor_ou_admin',
     permission: 'entregas',
     group: 'operacao',

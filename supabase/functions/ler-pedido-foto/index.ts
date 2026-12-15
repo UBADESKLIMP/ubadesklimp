@@ -62,22 +62,30 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return jsonResponse(req, { error: "Method not allowed" }, 405);
 
   try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) return jsonResponse(req, { error: "Não autenticado" }, 401);
-
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
     const chaves = [Deno.env.get("GEMINI_API_KEY"), Deno.env.get("GEMINI_API_KEY_2")].filter(
       (k): k is string => Boolean(k),
     );
     if (chaves.length === 0) return jsonResponse(req, { error: "IA não configurada no servidor. Avise um administrador." }, 500);
 
-    // Tudo roda com o login de quem chamou: as regras de acesso do banco valem aqui também.
-    const cliente = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authHeader } } });
-    const { data: { user }, error: erroUser } = await cliente.auth.getUser();
-    if (erroUser || !user) return jsonResponse(req, { error: "Não autenticado" }, 401);
-    const { data: gestor } = await cliente.rpc("is_entregas_gestor");
-    if (!gestor) return jsonResponse(req, { error: "Você não tem permissão para orçamentos." }, 403);
+    // Duas formas de entrar: o login de um gestor (painel) ou a chave interna da triagem do WhatsApp
+    // (a função triagem-processar chama esta com ela). Com login, as regras de acesso do banco valem aqui também.
+    let cliente;
+    const tokenTriagem = req.headers.get("x-triagem-token");
+    if (tokenTriagem) {
+      const admin = createClient(supabaseUrl, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+      const { data: cfg } = await admin.from("triagem_config").select("valor").eq("chave", "token").maybeSingle();
+      if (!cfg || cfg.valor !== tokenTriagem) return jsonResponse(req, { error: "Não autenticado" }, 401);
+      cliente = admin;
+    } else {
+      const authHeader = req.headers.get("Authorization");
+      if (!authHeader) return jsonResponse(req, { error: "Não autenticado" }, 401);
+      cliente = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: authHeader } } });
+      const { data: { user }, error: erroUser } = await cliente.auth.getUser();
+      if (erroUser || !user) return jsonResponse(req, { error: "Não autenticado" }, 401);
+      const { data: gestor } = await cliente.rpc("is_entregas_gestor");
+      if (!gestor) return jsonResponse(req, { error: "Você não tem permissão para orçamentos." }, 403);
+    }
 
     const body = await req.json().catch(() => null);
     const empresaId = typeof body?.empresaId === "string" ? body.empresaId : "";
