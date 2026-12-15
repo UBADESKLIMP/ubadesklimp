@@ -85,7 +85,7 @@ Deno.serve(async (req: Request) => {
       chaves,
     );
     if (c?.categoria === "agradecimento") {
-      return await gravar({ categoria: "outro", status: "descartado", motivo: "Só agradecimento ou encerramento.", resolvido_em: new Date().toISOString() });
+      return await gravar({ categoria: "outro", status: "precisa_voce", motivo: "Só agradecimento ou encerramento: responda se quiser agradecer de um jeito especial." });
     }
     if (c?.categoria === "confirmacao") {
       return await gravar({ categoria: "outro", status: "precisa_voce", motivo: "O cliente confirmou ou autorizou: seguir com o pedido." });
