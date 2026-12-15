@@ -77,13 +77,19 @@ Deno.serve(async (req: Request) => {
 
     const c = await gemini(
       `Você é o atendimento de uma loja de limpeza, descartáveis e piscina em Ubatuba (Ubadesklimp). Leia a mensagem de um cliente no WhatsApp e responda APENAS com JSON:\n` +
-        `{"categoria": "orcamento"|"pergunta"|"troca"|"financeiro"|"entrega"|"outro", "resposta": "<texto curto e educado para enviar ao cliente, ou \\"\\">", "motivo": "<por que precisa de uma pessoa, ou \\"\\">"}\n` +
+        `{"categoria": "orcamento"|"pergunta"|"troca"|"financeiro"|"entrega"|"confirmacao"|"agradecimento"|"outro", "resposta": "<texto curto e educado para enviar ao cliente, ou \\"\\">", "motivo": "<por que precisa de uma pessoa, ou \\"\\">", "produto": "<só o nome do produto sobre o qual o cliente pergunta ou quer trocar, sem saudação; ou \\"\\">"}\n` +
         `- "orcamento": o cliente lista produtos para comprar/orçar.\n- "pergunta": dúvida geral (horário, entrega, recesso, pagamento, se tem um produto).\n` +
-        `- "troca": produto em falta ou troca de marca/item.\n- "financeiro": boleto, nota fiscal, pagamento, cobrança.\n- "entrega": onde está o pedido, horário do motorista.\n` +
+        `- "troca": produto em falta ou troca de marca/item.\n- "financeiro": boleto, nota fiscal, pagamento, cobrança.\n- "entrega": onde está o pedido, horário do motorista.\n- "confirmacao": o cliente aprova/autoriza/confirma um orçamento ou pedido ("autorizado", "confirmado", "pode entregar").\n- "agradecimento": só agradece, cumprimenta ou encerra ("obrigada", "imagina", "ok", "joia") sem pedir nada.\n` +
         `Em "resposta" escreva SÓ quando a resposta estiver nos fatos abaixo; comece com "${saudacao}". Para "orcamento" a resposta é: "${saudacao} Logo estarei realizando o seu pedido/orçamento, só um momento".\n` +
         `NUNCA invente preço, desconto, prazo, estoque ou horário de funcionamento. Se não está nos fatos, deixe "resposta" vazia e explique em "motivo".\n\nFatos da loja:\n${FATOS}\n\nMensagem do cliente:\n${texto.slice(0, 3000)}`,
       chaves,
     );
+    if (c?.categoria === "agradecimento") {
+      return await gravar({ categoria: "outro", status: "descartado", motivo: "Só agradecimento ou encerramento.", resolvido_em: new Date().toISOString() });
+    }
+    if (c?.categoria === "confirmacao") {
+      return await gravar({ categoria: "outro", status: "precisa_voce", motivo: "O cliente confirmou ou autorizou: seguir com o pedido." });
+    }
     const categoria = ["orcamento", "pergunta", "troca", "financeiro", "entrega", "outro"].includes(c?.categoria) ? c.categoria : "outro";
     const resposta = typeof c?.resposta === "string" ? c.resposta.trim() : "";
     const motivo = typeof c?.motivo === "string" ? c.motivo.trim() : "";
@@ -128,7 +134,17 @@ Deno.serve(async (req: Request) => {
     }
 
     if (resposta) return await gravar({ categoria, status: "pronto", resposta_sugerida: resposta, motivo: null });
-    return await gravar({ categoria, status: "precisa_voce", motivo: motivo || "Precisa de uma pessoa para responder." });
+    // Pergunta de produto ("vocês têm X?"): deixa para a pessoa o que o ERP tem (só informação, não vai ao cliente).
+    let dica = "";
+    if (categoria === "pergunta" || categoria === "troca") {
+      const { data: cand } = await admin.rpc("erp_produto_candidatos", {
+        p_empresa_id: msg.empresa_id, p_texto: (typeof c?.produto === "string" && c.produto.trim() ? c.produto : texto).normalize("NFD").replace(/[̀-ͯ]/g, "").slice(0, 200), p_limite: 3,
+      });
+      const lista = ((cand ?? []) as Array<{ descr: string; saldo: number | null; vrvenda: number | null }>)
+        .map((p) => `${p.descr} (saldo ${p.saldo ?? "?"}${p.vrvenda != null ? `, R$ ${p.vrvenda.toFixed(2).replace(".", ",")}` : ""})`);
+      if (lista.length) dica = ` No ERP: ${lista.join("; ")}.`;
+    }
+    return await gravar({ categoria, status: "precisa_voce", motivo: (motivo || "Precisa de uma pessoa para responder.") + dica });
   } catch (e) {
     console.error("triagem-processar:", e);
     return await gravar({ status: "precisa_voce", motivo: "A IA não conseguiu ler esta mensagem. Responda na mão." });
