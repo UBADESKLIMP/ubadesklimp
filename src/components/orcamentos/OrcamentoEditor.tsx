@@ -20,6 +20,9 @@ export interface ItemOrcamento {
   /** Dúvida: a pessoa responsável resolve antes de confirmar. */
   conferir: boolean;
   nota: string;
+  /** Explicação da atendente sobre o item; vira regra para a IA nos próximos pedidos. */
+  explicacao?: string;
+  explicacao_salva?: boolean;
 }
 
 export interface OrcamentoRegistro {
@@ -243,6 +246,25 @@ const OrcamentoEditor = ({ empresaId, orcamento, onVoltar, onSalvou }: Props) =>
       return;
     }
     setSalvando(true);
+    // O que ela explicou sobre um item vira regra para a IA (uma vez só por explicação).
+    let itensFinal = itens;
+    const novas = itens.filter((i) => i.explicacao?.trim() && !i.explicacao_salva);
+    if (novas.length > 0) {
+      // Tabela nova, ainda fora dos tipos gerados do Supabase.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { error: erroRegra } = await (supabase as any).from('orcamento_aprendizado').insert(
+        novas.map((i) => ({
+          empresa_id: empresaId,
+          pedido: (i.nota.match(/Cliente pediu: ([^·]+)/)?.[1] ?? i.descricao).trim(),
+          escolhido: i.codigo ? i.descricao : null,
+          explicacao: i.explicacao!.trim(),
+        })),
+      );
+      if (!erroRegra) {
+        itensFinal = itens.map((i) => (i.explicacao?.trim() ? { ...i, explicacao_salva: true } : i));
+        setItens(itensFinal);
+      }
+    }
     const campos = {
       empresa_id: empresaId,
       cliente_nome: cliente.trim(),
@@ -250,7 +272,7 @@ const OrcamentoEditor = ({ empresaId, orcamento, onVoltar, onSalvou }: Props) =>
       origem: origem.trim() || null,
       observacao: observacao.trim() || null,
       situacao,
-      itens: itens as unknown as Json,
+      itens: itensFinal as unknown as Json,
       total: semPreco === itens.length ? null : total,
       confirmado_em: situacao === 'confirmado' ? new Date().toISOString() : null,
     };
@@ -478,6 +500,19 @@ const OrcamentoEditor = ({ empresaId, orcamento, onVoltar, onSalvou }: Props) =>
                 placeholder="O que conferir neste item"
                 className={`${CAMPO} mt-2 min-h-0 text-sm`}
               />
+            )}
+            {(it.conferir || it.explicacao) && (
+              <div className="mt-2">
+                <Textarea
+                  value={it.explicacao ?? ''}
+                  onChange={(e) => mudar(i, { explicacao: e.target.value, explicacao_salva: false })}
+                  disabled={somenteLeitura}
+                  rows={1}
+                  placeholder="Explique para a IA (ex.: esse não usamos; no pedido normal é Ype, Valência 5L, Barbarex). Ela aprende ao salvar."
+                  className={`${CAMPO} min-h-0 text-sm`}
+                />
+                {it.explicacao_salva && <p className="mt-1 text-xs text-green-600">A IA aprendeu isso.</p>}
+              </div>
             )}
           </div>
         ))}

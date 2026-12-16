@@ -1,0 +1,2 @@
+-- Aplicada no Supabase em 16/12/2026 (migration orcamento_aprendizado): tabela orcamento_aprendizado com RLS
+-- (gestor/entregas da empresa le, cria e apaga). A atendente explica um item do orcamento e a IA usa nas proximas leituras.

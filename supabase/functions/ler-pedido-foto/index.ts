@@ -142,7 +142,12 @@ Deno.serve(async (req: Request) => {
 
     const escolhas = new Map<number, { escolha: string | null; confianca: string; nota: string }>();
     if (paraEscolher.length > 0) {
-      const promptEscolher =
+      // O que a atendente já explicou em orçamentos anteriores vale mais do que o palpite da IA.
+      const { data: aprendido } = await cliente.from("orcamento_aprendizado").select("pedido, escolhido, explicacao")
+        .eq("empresa_id", empresaId).order("criado_em", { ascending: false }).limit(60);
+      const regras = (aprendido ?? []).map((a: { pedido: string; escolhido: string | null; explicacao: string }) =>
+        `- Pedido "${a.pedido}"${a.escolhido ? ` (a IA tinha posto "${a.escolhido}")` : ""}: ${a.explicacao}`).join("\n");
+      const promptEscolher = (regras ? `REGRAS ENSINADAS PELA ATENDENTE DA LOJA (sempre vencem o seu palpite; se o pedido for parecido com um destes, siga a regra):\n${regras}\n\n` : "") +
         `Para cada linha de pedido abaixo, escolha entre os "candidatos" (produtos do ERP da loja) o que o cliente provavelmente quer. ` +
         `Campos do candidato: c=código, d=descrição, u=unidade, p=preço, s=saldo em estoque, v=vezes vendido recentemente, ult=última venda. ` +
         `Regras: prefira candidatos com v>0 (a loja realmente vende) e saldo s>0; só escolha um com saldo <= 0 se não houver alternativa equivalente. ` +
