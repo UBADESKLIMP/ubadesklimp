@@ -26,7 +26,7 @@ const PAGINA_JS = String.raw`(() => {
         const t = r.innerText.replace(/\n+/g, ' | ').trim();
         const ic = [...r.querySelectorAll('[data-icon]')].map((i) => i.dataset.icon);
         const ar = [...r.querySelectorAll('[aria-label]')].map((i) => i.getAttribute('aria-label')).join('~');
-        const out = ic.includes('tail-out') || /(^|~)Você:/.test(ar) || /(Lida|Entregue|Enviada|Pendente)(~|$)/.test(ar) || ic.some((i) => /^msg-(dbl)?check|msg-time/.test(i));
+        const out = /^Você( \||:)/.test(t) || ic.includes('tail-out') || /(^|~)Você:/.test(ar) || /(Lida|Entregue|Enviada|Pendente)(~|$)/.test(ar) || ic.some((i) => /^msg-(dbl)?check|msg-time/.test(i));
         return {
           out, t,
           a: ic.some((i) => /audio|ptt/.test(i)) || /^\d+:\d\d(\s\|\s1,5×)?/.test(t),
