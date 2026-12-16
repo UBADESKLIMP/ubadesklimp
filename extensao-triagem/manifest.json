@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "Triagem WhatsApp Ubadesklimp",
+  "version": "1.0",
+  "description": "Atende o botão 'Puxar mensagens do WhatsApp' do painel: lê as conversas novas e manda para a Caixa de triagem. Nunca envia mensagem a cliente.",
+  "permissions": ["alarms", "debugger", "tabs", "storage"],
+  "host_permissions": ["https://ccrucholgsffichvzbpz.supabase.co/*", "https://web.whatsapp.com/*"],
+  "background": { "service_worker": "background.js" }
+}
