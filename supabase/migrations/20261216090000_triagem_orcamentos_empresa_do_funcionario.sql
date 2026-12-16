@@ -1,0 +1,3 @@
+-- Aplicada no Supabase em 16/12/2026 (migration triagem_orcamentos_empresa_do_proprio_funcionario).
+-- Funcao triagem_empresas_visiveis(): empresas visiveis de sempre + a empresa do proprio funcionario com permissao 'entregas'.
+-- Policies de triagem_mensagens, triagem_varreduras, orcamentos e erp_produtos passam a usar essa funcao (Marianna nao via nada).
