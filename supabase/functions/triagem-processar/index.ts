@@ -101,7 +101,11 @@ Deno.serve(async (req: Request) => {
         body: JSON.stringify({ empresaId: msg.empresa_id, texto }),
       });
       const lido = r.ok ? await r.json() : null;
-      const itens = (lido?.itens ?? []).map((l: {
+      // Sem leitura da IA, o rascunho sai com uma linha por pedaço do texto, todas em dúvida, para a Marianna só ajustar.
+      const lidoItens = lido?.itens?.length ? lido.itens : texto.split(/\n|,|;|\.(?=\s)/).map((s: string) => s.trim()).filter((s: string) => /\d/.test(s) && s.length > 3).slice(0, 30).map((s: string) => ({
+        pedido: s, quantidade: Number(s.match(/^\D*(\d+)/)?.[1] ?? 1) || 1, unidade_pedida: null, confianca: "baixa", nota: "Não achei o código; procure o produto", produto: null,
+      }));
+      const itens = lidoItens.map((l: {
         pedido: string; quantidade: number; unidade_pedida: string | null; confianca: string; nota: string;
         produto: { codigo: string; descr: string; unidade: string | null; vrvenda: number | null; saldo: number | null } | null;
       }) => {
