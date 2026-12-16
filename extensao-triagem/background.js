@@ -58,9 +58,13 @@ async function varrer(idPedido) {
     const hoje = new Date().toLocaleDateString('sv-SE');
     const { chaves } = await api('triagem-receber', { acao: 'conhecidos' });
     const conhecidos = new Set(chaves);
-    const candidatas = (await av(tabId, 'window.__tri.listar()'))
-      .filter((l) => l.visivel && l.naoLida && !l.pular && !conhecidos.has(`${l.nome}|${hoje} ${l.hora}`))
+    // Espera a lista do WhatsApp aparecer (aba nova demora) e lê todas as linhas que estiverem montadas.
+    let todas = [];
+    for (let k = 0; k < 20 && todas.length === 0; k++) { todas = (await av(tabId, 'window.__tri.listar()')) ?? []; if (!todas.length) await esperar(2000); }
+    const candidatas = todas
+      .filter((l) => l.naoLida && !l.pular && !conhecidos.has(`${l.nome}|${hoje} ${l.hora}`))
       .slice(0, 15);
+    const vistas = `${todas.length} linhas, ${todas.filter((l) => l.naoLida).length} com bolinha, ${todas.filter((l) => l.naoLida && l.pular).length} puladas, ${todas.filter((l) => l.naoLida && conhecidos.has(`${l.nome}|${hoje} ${l.hora}`)).length} já na Caixa`;
 
     const abertas = [], mensagens = [];
     for (const l of candidatas) {
@@ -105,7 +109,7 @@ async function varrer(idPedido) {
         } catch { /* tenta de novo */ }
       }
     }
-    await api('triagem-receber', { acao: 'fechar', id: vid, resumo: `Extensão: ${abertas.length} conversas lidas, ${ids?.length ?? 0} novas na Caixa.` });
+    await api('triagem-receber', { acao: 'fechar', id: vid, resumo: `Extensão: ${abertas.length} conversas lidas, ${ids?.length ?? 0} novas na Caixa (${vistas}).` });
   } catch (e) {
     console.warn('varredura:', e);
     if (vid) await api('triagem-receber', { acao: 'fechar', id: vid, resumo: `Extensão: erro (${String(e).slice(0, 120)}).` }).catch(() => {});
