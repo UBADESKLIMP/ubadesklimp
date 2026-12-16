@@ -48,8 +48,10 @@ async function varrer(idPedido) {
   try {
     vid = (await api('triagem-receber', { acao: 'iniciar', id: idPedido })).id;
     let [tab] = await chrome.tabs.query({ url: 'https://web.whatsapp.com/*' });
-    if (!tab) { tab = await chrome.tabs.create({ url: 'https://web.whatsapp.com/', active: false }); criou = true; await esperar(25000); }
+    if (!tab) { tab = await chrome.tabs.create({ url: 'https://web.whatsapp.com/', active: true }); criou = true; await esperar(25000); }
     tabId = tab.id;
+    await chrome.tabs.update(tabId, { active: true }); // o WhatsApp só desenha a lista numa aba à vista
+    await chrome.windows.update(tab.windowId, { focused: true }).catch(() => {});
     await chrome.debugger.attach({ tabId }, '1.3');
     await av(tabId, PAGINA_JS);
     await av(tabId, 'window.__tri.topo()');
@@ -64,7 +66,8 @@ async function varrer(idPedido) {
     const candidatas = todas
       .filter((l) => l.naoLida && !l.pular && !conhecidos.has(`${l.nome}|${hoje} ${l.hora}`))
       .slice(0, 15);
-    const vistas = `${todas.length} linhas, ${todas.filter((l) => l.naoLida).length} com bolinha, ${todas.filter((l) => l.naoLida && l.pular).length} puladas, ${todas.filter((l) => l.naoLida && conhecidos.has(`${l.nome}|${hoje} ${l.hora}`)).length} já na Caixa`;
+    const diag = todas.length ? '' : ' | tela: ' + String(await av(tabId, "document.title + ' | ' + location.href + ' | vis=' + document.visibilityState + ' | ' + (document.body ? document.body.innerText : '').replace(/\s+/g, ' ').slice(0, 100)")).slice(0, 220);
+    const vistas = `${todas.length} linhas, ${todas.filter((l) => l.naoLida).length} com bolinha, ${todas.filter((l) => l.naoLida && l.pular).length} puladas, ${todas.filter((l) => l.naoLida && conhecidos.has(`${l.nome}|${hoje} ${l.hora}`)).length} já na Caixa${diag}`;
 
     const abertas = [], mensagens = [];
     for (const l of candidatas) {
