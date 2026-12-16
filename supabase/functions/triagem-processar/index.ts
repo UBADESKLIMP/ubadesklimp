@@ -22,7 +22,16 @@ const FATOS = `- A loja funciona normalmente no fim do ano; fecha só em 25/12 e
 - Entrega: dá para dizer que vamos fazer o possível para encaixar na próxima rota, sem prometer dia nem hora.
 - Orçamento: a loja monta o pedido/orçamento e manda "para aprovação".`;
 
+// A IA falha de vez em quando na primeira tentativa (resposta vazia ou JSON cortado): tenta até 3 vezes.
 const gemini = async (prompt: string, chaves: string[]) => {
+  let erro: unknown;
+  for (let k = 0; k < 3; k++) {
+    try { return await geminiUma(prompt, chaves); } catch (e) { erro = e; if (String(e).includes("cota")) break; }
+  }
+  throw erro;
+};
+
+const geminiUma = async (prompt: string, chaves: string[]) => {
   for (const chave of chaves) {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODELO}:generateContent`, {
       method: "POST",
