@@ -28,15 +28,20 @@ class CotaEsgotada extends Error {}
 
 const chamarGemini = async (parts: Array<Record<string, unknown>>, chaves: string[]) => {
   for (const chave of chaves) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODELO}:generateContent`, {
-      method: "POST",
-      headers: { "x-goog-api-key": chave, "content-type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts }],
-        generationConfig: { maxOutputTokens: 8192, thinkingConfig: { thinkingLevel: "minimal" } },
-      }),
-    });
-    if (r.status === 429) continue;
+    // Sem limite de tempo a IA podia ficar pendurada por minutos e o botão da Marianna girava sem parar.
+    let r: Response;
+    try {
+      r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODELO}:generateContent`, {
+        method: "POST",
+        headers: { "x-goog-api-key": chave, "content-type": "application/json" },
+        signal: AbortSignal.timeout(25000),
+        body: JSON.stringify({
+          contents: [{ role: "user", parts }],
+          generationConfig: { maxOutputTokens: 8192, thinkingConfig: { thinkingLevel: "minimal" } },
+        }),
+      });
+    } catch { continue; }
+    if (r.status === 429 || r.status === 503) continue;
     if (!r.ok) throw new Error(`Gemini ${r.status}: ${await r.text()}`);
     const corpo = await r.json();
     const cand = corpo.candidates?.[0];

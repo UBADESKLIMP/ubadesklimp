@@ -1,6 +1,6 @@
 // Código que roda DENTRO da página do WhatsApp Web (injetado pelo background via debugger). Só lê a tela.
 const PAGINA_JS = String.raw`(() => {
-  const SKIP = /\(você\)|Letícia Campos|Henrique Motorista|Vitoria Fernaine/i;
+  const SKIP = /\(você\)|Letícia Campos|Henrique Motorista|Vitoria Fernaine|Ubadesk estoque/i;
   const linhas = () => [...document.querySelectorAll('#pane-side [role=row]')];
   const nomeDe = (r) => (r.querySelector('span[title]')?.getAttribute('title') || '').trim();
   window.__tri = {
