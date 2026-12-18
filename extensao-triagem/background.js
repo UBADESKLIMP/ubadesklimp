@@ -82,7 +82,8 @@ async function varrer(idPedido) {
       const tipo = m.some((x) => x.a) ? 'audio' : m.some((x) => x.i) ? 'foto' : m.some((x) => x.d) ? 'documento' : 'texto';
       mensagens.push({
         contato: l.nome, chave: `${l.nome}|${hoje} ${l.hora}`,
-        recebida_em: new Date(`${hoje}T${l.hora}:00`).toISOString(),
+        // linha sem HH:MM (ex.: "Ontem") dava Invalid time value e derrubava a varredura toda
+        recebida_em: (l.hora ? new Date(`${hoje}T${l.hora}:00`) : new Date()).toISOString(),
         tipo, texto: (tipo === 'texto' ? '' : `[${tipo}] `) + soTexto.join('\n'),
       });
     }
