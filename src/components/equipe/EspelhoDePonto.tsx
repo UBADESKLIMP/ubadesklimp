@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, ChevronsDownUp, ChevronsUpDown, Loader2, Printer } from 'lucide-react';
+import { ChevronDown, ChevronsDownUp, ChevronsUpDown, Loader2, Pencil, Printer } from 'lucide-react';
+import EditarDiaDialog, { type DiaParaEditar } from './EditarDiaDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -30,7 +31,8 @@ const EspelhoDePonto = ({ empresaId, onArrumar }: Props) => {
   // Abre no mês em andamento. Para o fechamento, é só escolher o mês anterior.
   const [mes, setMes] = useState(mesAtual());
   const [pessoa, setPessoa] = useState<string>('todos');
-  const { espelho, carregando, erro } = usePontoEspelho(
+  const [editando, setEditando] = useState<DiaParaEditar | null>(null);
+  const { espelho, carregando, erro, recarregar } = usePontoEspelho(
     empresaId, mes, pessoa === 'todos' ? null : pessoa
   );
 
@@ -146,9 +148,12 @@ const EspelhoDePonto = ({ empresaId, onArrumar }: Props) => {
             aberto={estaAberto(p.funcionario_id)}
             onAlternar={() => alternar(p.funcionario_id)}
             onArrumar={onArrumar}
+            onEditar={(data) => setEditando({ funcionarioId: p.funcionario_id, nome: p.nome, data })}
           />
         ))}
       </div>
+
+      <EditarDiaDialog dia={editando} onFechar={() => setEditando(null)} onSalvo={recarregar} />
 
       {/* ---------------------------------------------------- para o papel */}
       {espelho &&
@@ -191,11 +196,13 @@ export const CartaoDaPessoa = ({
   aberto,
   onAlternar,
   onArrumar,
+  onEditar,
 }: {
   pessoa: PessoaDoEspelho;
   aberto: boolean;
   onAlternar: () => void;
   onArrumar: Props['onArrumar'];
+  onEditar?: (data: string) => void;
 }) => (
   <section className="rounded-xl border border-blue-500/20 bg-[#12121a]">
     {/* Fechado, a pessoa é uma linha só com o que importa; o clique abre os horários. */}
@@ -253,7 +260,7 @@ export const CartaoDaPessoa = ({
       </thead>
       <tbody>
         {pessoa.dias.map((d) => (
-          <LinhaDoDia key={d.data} dia={d} onArrumar={() => onArrumar(pessoa.funcionario_id, d.data, d.problema ?? '')} />
+          <LinhaDoDia key={d.data} dia={d} onArrumar={() => onArrumar(pessoa.funcionario_id, d.data, d.problema ?? '')} onEditar={onEditar && !d.futuro ? () => onEditar(d.data) : undefined} />
         ))}
       </tbody>
       <tfoot>
@@ -284,7 +291,7 @@ export const CartaoDaPessoa = ({
   </section>
 );
 
-const LinhaDoDia = ({ dia, onArrumar }: { dia: DiaDoEspelho; onArrumar: () => void }) => {
+const LinhaDoDia = ({ dia, onArrumar, onEditar }: { dia: DiaDoEspelho; onArrumar: () => void; onEditar?: () => void }) => {
   const furo = dia.grau === 'furo';
   const aviso = dia.grau === 'aviso';
   const atrasado = (dia.atraso_min ?? 0) > 0;
@@ -339,6 +346,17 @@ const LinhaDoDia = ({ dia, onArrumar }: { dia: DiaDoEspelho; onArrumar: () => vo
         )}
         {!dia.problema && atrasado && (
           <span className="text-[11px] text-[#f0b429] font-sans">{dia.atraso_min} min</span>
+        )}
+        {onEditar && (
+          <button
+            type="button"
+            onClick={onEditar}
+            title="Editar o ponto deste dia"
+            aria-label={`Editar o ponto do dia ${diaDoMes(dia.data)}`}
+            className="ml-2 inline-flex h-8 w-8 items-center justify-center rounded align-middle text-blue-300/60 hover:bg-blue-500/10 hover:text-white"
+          >
+            <Pencil className="h-3.5 w-3.5" />
+          </button>
         )}
       </td>
     </tr>

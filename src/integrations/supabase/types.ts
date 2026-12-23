@@ -3720,6 +3720,15 @@ export type Database = {
         Args: { p_estacao_token: string; p_pin: string }
         Returns: Json
       }
+      ponto_editar_dia: {
+        Args: {
+          p_batidas: Json
+          p_dia: string
+          p_funcionario_id: string
+          p_motivo?: string
+        }
+        Returns: Json
+      }
       ponto_contestar_por_pin: {
         Args: {
           p_batida?: string
