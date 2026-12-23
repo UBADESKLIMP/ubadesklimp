@@ -91,6 +91,9 @@ const aplicar = (theme: AdminTheme) => {
 // tema ao mesmo tempo: só o último a sair limpa.
 let emUso = 0;
 
+/** Tira o visual do painel de uma tela que não é do painel. */
+export const limparTemaDoPainel = () => document.body.classList.remove(...CLASSES);
+
 export const useAdminTheme = () => {
   const theme = useSyncExternalStore(subscribe, () => atual, () => 'light' as AdminTheme);
 
@@ -98,7 +101,7 @@ export const useAdminTheme = () => {
     emUso += 1;
     return () => {
       emUso -= 1;
-      if (emUso === 0) document.body.classList.remove(...CLASSES);
+      if (emUso === 0) limparTemaDoPainel();
     };
   }, []);
 

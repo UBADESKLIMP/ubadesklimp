@@ -1,5 +1,5 @@
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,6 +12,7 @@ import { Link } from 'react-router-dom';
 import { loginSchema, signUpSchema } from '@/lib/validations';
 import { z } from 'zod';
 import { usePainelInstalavel } from '@/hooks/usePainelInstalavel';
+import { limparTemaDoPainel } from '@/hooks/useAdminTheme';
 
 const Auth = () => {
   const { user, signIn, signUp, loading: authLoading } = useAuth();
@@ -31,6 +32,10 @@ const Auth = () => {
   const destino = proximo && proximo.startsWith('/') && !proximo.startsWith('//') ? proximo : '/';
   // Login que leva ao painel pode ser instalado como o aplicativo "Ubadesk Painel".
   usePainelInstalavel(destino.startsWith('/admin'));
+
+  // O index.html liga o tema escuro em /admin antes do React; quem cai aqui sem
+  // login nunca montou o painel para desligar, e o texto sumia no cartão branco.
+  useEffect(limparTemaDoPainel, []);
 
   // Redirect if already authenticated
   if (user && !authLoading) {
