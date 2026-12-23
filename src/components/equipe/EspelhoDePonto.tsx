@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, ChevronsDownUp, ChevronsUpDown, Loader2, Pencil, Printer } from 'lucide-react';
 import EditarDiaDialog, { type DiaParaEditar } from './EditarDiaDialog';
+import EditarMesDialog from './EditarMesDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -32,6 +33,7 @@ const EspelhoDePonto = ({ empresaId, onArrumar }: Props) => {
   const [mes, setMes] = useState(mesAtual());
   const [pessoa, setPessoa] = useState<string>('todos');
   const [editando, setEditando] = useState<DiaParaEditar | null>(null);
+  const [editandoMes, setEditandoMes] = useState<PessoaDoEspelho | null>(null);
   const { espelho, carregando, erro, recarregar } = usePontoEspelho(
     empresaId, mes, pessoa === 'todos' ? null : pessoa
   );
@@ -149,11 +151,13 @@ const EspelhoDePonto = ({ empresaId, onArrumar }: Props) => {
             onAlternar={() => alternar(p.funcionario_id)}
             onArrumar={onArrumar}
             onEditar={(data) => setEditando({ funcionarioId: p.funcionario_id, nome: p.nome, data })}
+            onEditarMes={() => setEditandoMes(p)}
           />
         ))}
       </div>
 
       <EditarDiaDialog dia={editando} onFechar={() => setEditando(null)} onSalvo={recarregar} />
+      <EditarMesDialog pessoa={editandoMes} mes={mes} onFechar={() => setEditandoMes(null)} onSalvo={recarregar} />
 
       {/* ---------------------------------------------------- para o papel */}
       {espelho &&
@@ -197,12 +201,14 @@ export const CartaoDaPessoa = ({
   onAlternar,
   onArrumar,
   onEditar,
+  onEditarMes,
 }: {
   pessoa: PessoaDoEspelho;
   aberto: boolean;
   onAlternar: () => void;
   onArrumar: Props['onArrumar'];
   onEditar?: (data: string) => void;
+  onEditarMes?: () => void;
 }) => (
   <section className="rounded-xl border border-blue-500/20 bg-[#12121a]">
     {/* Fechado, a pessoa é uma linha só com o que importa; o clique abre os horários. */}
@@ -241,9 +247,21 @@ export const CartaoDaPessoa = ({
 
     {aberto && (
     <div className="border-t border-blue-500/15 px-4 pb-3 pt-2">
-    <p className="mb-1 text-xs text-blue-300/50 font-mono">
-      jornada {pessoa.jornada ?? '—'} · {hhmm(pessoa.jornada_min)} por dia
-    </p>
+    <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+      <p className="text-xs text-blue-300/50 font-mono">
+        jornada {pessoa.jornada ?? '—'} · {hhmm(pessoa.jornada_min)} por dia
+      </p>
+      {onEditarMes && (
+        <button
+          type="button"
+          onClick={onEditarMes}
+          className="flex items-center gap-2 rounded-md border border-blue-500/30 px-3 py-2 text-xs text-blue-200 hover:bg-blue-500/10 hover:text-white"
+        >
+          <Pencil className="h-3.5 w-3.5" />
+          Editar horários do mês
+        </button>
+      )}
+    </div>
 
     <table className="w-full text-sm font-mono tabular-nums [&_td]:px-3 [&_td]:py-2.5 [&_th]:px-3">
       <thead>
