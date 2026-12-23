@@ -4,6 +4,7 @@ import { Wifi, WifiOff, Clock, DoorOpen, PackagePlus, Unlock, Loader2, ArrowLeft
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { supabase } from '@/integrations/supabase/client';
 import Teclado, { FUNDO_TELA } from '@/components/ponto/Teclado';
 import AjustaNaTela from '@/components/ponto/AjustaNaTela';
 import Aviso from '@/components/ponto/Aviso';
@@ -130,6 +131,16 @@ const Ponto = () => {
   // valendo por pessoa.
   const painel = params.get('painel') === '1';
   const doPainel = usePontoPainel(painel);
+
+  // Quiosque fixo não fica com login de ninguém: voltou para o ponto, o painel sai.
+  // Só quando há sessão nesta janela, para não derrubar outra aberta.
+  const eQuiosqueFixo = !demo && !painel && Boolean(token) && contexto?.ok === true;
+  useEffect(() => {
+    if (!eQuiosqueFixo) return;
+    supabase.auth.getSession().then(({ data }) => {
+      if (data.session) supabase.auth.signOut({ scope: 'local' });
+    });
+  }, [eQuiosqueFixo]);
 
   const [tela, setTela] = useState<Tela>('ponto');
   // Primeira batida do dia fora de hora: guarda o PIN só até a pessoa responder.
